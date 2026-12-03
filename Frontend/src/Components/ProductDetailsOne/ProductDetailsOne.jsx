@@ -20,7 +20,7 @@ import {
 import "./ProductDetailsOne.css";
 import drillImage from "../../assets/machine.jpg";
 import { useCart, useWishlist } from "../../context/CartWishlistContext";
-import { resolveImageUrl, toProductSlug } from "../../utils/helpers";
+import { resolveImageUrl, toProductSlug, calculateProductTaxPricing } from "../../utils/helpers";
 
 const API_URL = import.meta.env.VITE_API_URL;
 import { cachedFetchJson, invalidateApiCache } from "../../utils/apiCache";
@@ -289,11 +289,13 @@ const ProductDetailsOne = () => {
   const productName = product.title || product.name || "Agricultural Equipment";
   const brandName = product.companyName || product.brand || "Rhinco Verified";
   const categoryName = product.category || "General Equipment";
-  const salesPrice = Number(product.finalPrice || product.price || 0);
-  const regularPrice = Number(product.oldPrice || product.price || 0);
+  const taxPricing = calculateProductTaxPricing(product);
+  const basePrice = taxPricing.basePrice;
+  const salesPrice = taxPricing.finalPriceWithTax;
+  const regularPrice = taxPricing.mrpWithTax;
   const discountPct =
-    regularPrice > salesPrice && regularPrice > 0
-      ? Math.round(((regularPrice - salesPrice) / regularPrice) * 100)
+    taxPricing.mrp > basePrice && taxPricing.mrp > 0
+      ? Math.round(((taxPricing.mrp - basePrice) / taxPricing.mrp) * 100)
       : product.discount || 0;
 
   const imagesList =
@@ -421,14 +423,21 @@ const ProductDetailsOne = () => {
             {/* PRICE & AVAILABILITY CARD */}
             <div className="ProductDetailsOne-priceCard">
               <div className="ProductDetailsOne-priceMainRow">
-                <div className="ProductDetailsOne-priceNumbers">
-                  <span className="ProductDetailsOne-currentPrice">{formatPrice(salesPrice)}</span>
-                  {regularPrice > salesPrice && (
-                    <del className="ProductDetailsOne-oldPrice">{formatPrice(regularPrice)}</del>
-                  )}
-                  {discountPct > 0 && (
-                    <span className="ProductDetailsOne-discountBadge">{discountPct}% OFF</span>
-                  )}
+                <div className="ProductDetailsOne-priceCol">
+                  <div className="ProductDetailsOne-priceNumbers">
+                    <span className="ProductDetailsOne-currentPrice">{formatPrice(salesPrice)}</span>
+                    {discountPct > 0 && regularPrice > salesPrice && (
+                      <del className="ProductDetailsOne-oldPrice">{formatPrice(regularPrice)}</del>
+                    )}
+                    {discountPct > 0 && (
+                      <span className="ProductDetailsOne-discountBadge">{discountPct}% OFF</span>
+                    )}
+                  </div>
+                  <span className="ProductDetailsOne-taxIncludedNote">
+                    {taxPricing.hasTax
+                      ? `Final Price • ${taxPricing.taxMention}`
+                      : "Final Selling Price"}
+                  </span>
                 </div>
 
                 <div
@@ -444,6 +453,21 @@ const ProductDetailsOne = () => {
                   </span>
                 </div>
               </div>
+
+              {taxPricing.hasTax && (
+                <div className="ProductDetailsOne-taxBreakdownBar">
+                  <span>Base Price: <strong>{formatPrice(basePrice)}</strong></span>
+                  {taxPricing.gstRate > 0 && (
+                    <span>+ GST ({taxPricing.gstRate}%): <strong>+{formatPrice(taxPricing.gstAmount)}</strong></span>
+                  )}
+                  {taxPricing.igstRate > 0 && (
+                    <span>+ IGST ({taxPricing.igstRate}%): <strong>+{formatPrice(taxPricing.igstAmount)}</strong></span>
+                  )}
+                  <span className="ProductDetailsOne-taxBreakdownTotal">
+                    Final ({taxPricing.taxMention}): <strong>{formatPrice(salesPrice)}</strong>
+                  </span>
+                </div>
+              )}
             </div>
 
             {/* PRODUCT SPECIFICATIONS SHOWCASE (ABOVE ACTION CONTROLS) */}

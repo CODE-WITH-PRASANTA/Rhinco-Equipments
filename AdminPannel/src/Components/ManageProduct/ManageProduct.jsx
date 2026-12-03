@@ -26,7 +26,7 @@ import {
   FiRotateCcw,
 } from "react-icons/fi";
 import "./ManageProduct.css";
-import { resolveImageUrl, notifyDashboardSync } from "../../utils/helpers";
+import { resolveImageUrl, notifyDashboardSync, calculateProductTaxPricing } from "../../utils/helpers";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -759,9 +759,22 @@ const ManageProduct = () => {
 
                   <div className="ManageProduct-priceRow">
                     <div>
-                      <strong>{formatCurrency(product.finalPrice || product.price)}</strong>
+                      <strong>
+                        {formatCurrency(
+                          calculateProductTaxPricing(product).finalPriceWithTax
+                        )}
+                      </strong>
                       {Number(product.discount) > 0 && (
-                        <del>{formatCurrency(product.price || product.oldPrice)}</del>
+                        <del>
+                          {formatCurrency(
+                            calculateProductTaxPricing(product).mrpWithTax
+                          )}
+                        </del>
+                      )}
+                      {calculateProductTaxPricing(product).hasTax && (
+                        <small style={{ display: "block", fontSize: "10.5px", color: "#15803d", fontWeight: 700 }}>
+                          {calculateProductTaxPricing(product).taxMention}
+                        </small>
                       )}
                     </div>
 
@@ -845,9 +858,18 @@ const ManageProduct = () => {
 
                     <td>
                       <div className="ManageProduct-listPrice">
-                        <strong>{formatCurrency(product.finalPrice || product.price)}</strong>
+                        <strong>
+                          {formatCurrency(
+                            calculateProductTaxPricing(product).finalPriceWithTax
+                          )}
+                        </strong>
                         {Number(product.discount) > 0 && (
-                          <del>{formatCurrency(product.price || product.oldPrice)}</del>
+                          <del>{formatCurrency(product.regularPrice || product.price || product.oldPrice)}</del>
+                        )}
+                        {calculateProductTaxPricing(product).hasTax && (
+                          <small style={{ display: "block", fontSize: "10.5px", color: "#15803d", fontWeight: 700 }}>
+                            {calculateProductTaxPricing(product).taxMention}
+                          </small>
                         )}
                       </div>
                     </td>
@@ -1033,15 +1055,23 @@ const ManageProduct = () => {
                 </div>
                 <div>
                   <span>GST Rate</span>
-                  <strong>{Number(selectedProduct.gst || 0)}%</strong>
+                  <strong>
+                    {Number(selectedProduct.gst || 0)}% (
+                    {formatCurrency(calculateProductTaxPricing(selectedProduct).gstAmount)})
+                  </strong>
                 </div>
                 <div>
                   <span>IGST Rate</span>
-                  <strong>{Number(selectedProduct.igst || 0)}%</strong>
+                  <strong>
+                    {Number(selectedProduct.igst || 0)}% (
+                    {formatCurrency(calculateProductTaxPricing(selectedProduct).igstAmount)})
+                  </strong>
                 </div>
                 <div>
-                  <span>Final Price</span>
-                  <strong>{formatCurrency(selectedProduct.finalPrice)}</strong>
+                  <span>Final Price ({calculateProductTaxPricing(selectedProduct).taxMention})</span>
+                  <strong>
+                    {formatCurrency(calculateProductTaxPricing(selectedProduct).finalPriceWithTax)}
+                  </strong>
                 </div>
                 <div>
                   <span>Stock Quantity</span>

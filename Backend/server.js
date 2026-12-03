@@ -165,6 +165,7 @@ const machineryOrderRoutes = require('./routes/machineryOrderRoutes');
 const authRoutes = require('./routes/authRoutes');
 const orderRoutes = require('./routes/orderRoutes');
 const addressRoutes = require('./routes/addressRoutes');
+const cartRoutes = require('./routes/cartRoutes');
 
 app.use(['/api/upload', '/upload'], uploadRoutes);
 app.use(['/api/blog-categories', '/blog-categories', '/api/categories', '/categories'], blogCategoryRoutes);
@@ -178,6 +179,7 @@ app.use(['/api/machinery-orders', '/machinery-orders'], machineryOrderRoutes);
 app.use(['/api/auth', '/auth'], authRoutes);
 app.use(['/api/orders', '/orders'], orderRoutes);
 app.use(['/api/addresses', '/addresses'], addressRoutes);
+app.use(['/api/cart', '/cart'], cartRoutes);
 
 // 404 & unified error handling middleware
 app.use(notFoundHandler);

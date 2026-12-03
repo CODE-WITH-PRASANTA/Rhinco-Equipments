@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { ShoppingCart, Heart, Star, ChevronLeft, ChevronRight } from "lucide-react";
 import "./ProductDetailsTwo.css";
 import { useCart, useWishlist } from "../../context/CartWishlistContext";
-import { resolveImageUrl, toProductSlug } from "../../utils/helpers";
+import { resolveImageUrl, toProductSlug, calculateProductTaxPricing } from "../../utils/helpers";
 
 const API_URL = import.meta.env.VITE_API_URL;
 import { cachedFetchJson } from "../../utils/apiCache";
@@ -135,7 +135,8 @@ const ProductDetailsTwo = () => {
             {relatedProducts.map((product) => {
               const pId = product._id || product.id;
               const title = product.title || product.name || "Agricultural Equipment";
-              const price = Number(product.finalPrice || product.price || 0);
+              const prodTax = calculateProductTaxPricing(product);
+              const price = prodTax.finalPriceWithTax;
               const rating = Number(product.rating || 0);
               const reviewCount = Number(product.reviews || 0);
               const hasReviews = reviewCount > 0 && rating > 0;
@@ -217,9 +218,16 @@ const ProductDetailsTwo = () => {
                     </div>
 
                     <div className="ProductDetailsTwo-bottom">
-                      <span className="ProductDetailsTwo-price">
-                        ₹{price.toLocaleString("en-IN")}
-                      </span>
+                      <div>
+                        <span className="ProductDetailsTwo-price">
+                          ₹{price.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+                        </span>
+                        {prodTax.hasTax && (
+                          <small style={{ display: "block", fontSize: "10.5px", color: "#15803d", fontWeight: 700 }}>
+                            {prodTax.taxMention}
+                          </small>
+                        )}
+                      </div>
                       <button
                         type="button"
                         className="ProductDetailsTwo-cart-button"

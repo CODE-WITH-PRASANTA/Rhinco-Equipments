@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 
 import "./BrowsbyCategory.css";
-import { resolveImageUrl, NO_IMAGE_PLACEHOLDER } from "../../utils/helpers";
+import { resolveImageUrl, NO_IMAGE_PLACEHOLDER, calculateProductTaxPricing } from "../../utils/helpers";
 
 const API_URL = import.meta.env.VITE_API_URL;
 import { cachedFetchJson } from "../../utils/apiCache";
@@ -393,7 +393,10 @@ const BrowsbyCategory = () => {
                     const isMachinery = item.itemType === "machinery";
                     const title = item.title || item.name || "Equipment";
                     const brand = item.brandName || item.companyName || item.brand || "";
-                    const price = item.finalPrice || item.discountPrice || item.price;
+                    const prodTax = !isMachinery ? calculateProductTaxPricing(item) : null;
+                    const price = isMachinery
+                      ? item.finalPrice || item.discountPrice || item.price
+                      : prodTax.finalPriceWithTax;
                     const itemImage = resolveImageUrl(
                       item.image ||
                         (Array.isArray(item.machineImages) && item.machineImages[0]) ||
@@ -445,9 +448,16 @@ const BrowsbyCategory = () => {
                             {title}
                           </h4>
                           <div className="BrowsbyCategory-item-price-row">
-                            <span className="BrowsbyCategory-item-price">
-                              {formatPrice(price)}
-                            </span>
+                            <div>
+                              <span className="BrowsbyCategory-item-price">
+                                {formatPrice(price)}
+                              </span>
+                              {prodTax?.hasTax && (
+                                <small style={{ display: "block", fontSize: "10px", color: "#15803d", fontWeight: 700 }}>
+                                  {prodTax.taxMention}
+                                </small>
+                              )}
+                            </div>
                             <span className="BrowsbyCategory-item-view-btn">
                               View <ArrowUpRight size={14} />
                             </span>
