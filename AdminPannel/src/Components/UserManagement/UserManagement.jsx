@@ -13,9 +13,18 @@ import {
   FiClock,
   FiShield,
   FiSmartphone,
+  FiAlertTriangle,
+  FiShoppingBag,
+  FiCreditCard,
+  FiMapPin,
+  FiPhone,
+  FiEye,
 } from "react-icons/fi";
 import { FcGoogle } from "react-icons/fc";
-import { API_URL } from "../../utils/apiConfig";
+import { parseApiResponse, formatErrorNotice } from "../../utils/errorHandler";
+import { resolveImageUrl, notifyDashboardSync } from "../../utils/helpers";
+
+const API_URL = import.meta.env.VITE_API_URL;
 import "./UserManagement.css";
 
 const USERS_API = `${API_URL}/auth/users`;
@@ -27,26 +36,28 @@ const UserManagement = () => {
   const [providerFilter, setProviderFilter] = useState("All Providers");
   const [roleFilter, setRoleFilter] = useState("All Roles");
   const [statusFilter, setStatusFilter] = useState("All Status");
+  const [paymentFilter, setPaymentFilter] = useState("All Payment States");
   const [notice, setNotice] = useState("");
 
   // Modals
   const [editingUser, setEditingUser] = useState(null);
+  const [selectedPaymentUser, setSelectedPaymentUser] = useState(null);
   const [editForm, setEditForm] = useState({ name: "", phone: "", role: "user", status: "Active" });
   const [deleteId, setDeleteId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
-  // Fetch Users from MongoDB
+  // Fetch Users (with linked failed/incomplete orders) from MongoDB
   const loadUsers = async () => {
     setLoading(true);
     try {
       const res = await fetch(USERS_API);
-      const data = await res.json();
-      if (res.ok && data.success && Array.isArray(data.data)) {
+      const data = await parseApiResponse(res, "Could not load users");
+      if (Array.isArray(data?.data)) {
         setUsers(data.data);
       }
     } catch (err) {
       console.error("Error loading users:", err);
-      setNotice("Could not load users. Please check backend connection.");
+      setNotice(formatErrorNotice(err, "Could not load users"));
     } finally {
       setLoading(false);
     }
@@ -77,15 +88,35 @@ const UserManagement = () => {
       const matchesStatus =
         statusFilter === "All Status" || (u.status || "Active") === statusFilter;
 
-      return matchesSearch && matchesProvider && matchesRole && matchesStatus;
+      const unpaidList = Array.isArray(u.unpaidOrders) ? u.unpaidOrders : [];
+      const matchesPayment =
+        paymentFilter === "All Payment States" ||
+        (paymentFilter === "Has Unpaid / Failed" && unpaidList.length > 0) ||
+        (paymentFilter === "Payment Failed" && (u.failedPaymentCount || 0) > 0) ||
+        (paymentFilter === "Payment Not Done" && (u.pendingPaymentCount || 0) > 0);
+
+      return (
+        matchesSearch &&
+        matchesProvider &&
+        matchesRole &&
+        matchesStatus &&
+        matchesPayment
+      );
     });
-  }, [users, search, providerFilter, roleFilter, statusFilter]);
+  }, [users, search, providerFilter, roleFilter, statusFilter, paymentFilter]);
 
   // Statistics
   const totalUsers = users.length;
   const googleUsers = users.filter((u) => u.authProvider === "google").length;
   const emailUsers = users.filter((u) => u.authProvider !== "google").length;
   const activeUsers = users.filter((u) => (u.status || "Active") === "Active").length;
+  const usersWithPaymentIssues = users.filter(
+    (u) => Array.isArray(u.unpaidOrders) && u.unpaidOrders.length > 0
+  ).length;
+  const totalUnpaidAttempts = users.reduce(
+    (sum, u) => sum + (Array.isArray(u.unpaidOrders) ? u.unpaidOrders.length : 0),
+    0
+  );
 
   // Toggle user active / blocked status
   const handleToggleStatus = async (user) => {
@@ -99,6 +130,7 @@ const UserManagement = () => {
       const data = await res.json();
       if (res.ok && data.success) {
         setNotice(`User ${user.name} marked as ${nextStatus}.`);
+        notifyDashboardSync("users");
         loadUsers();
       } else {
         throw new Error(data.message || "Failed to update status");
@@ -135,6 +167,7 @@ const UserManagement = () => {
       const data = await res.json();
       if (res.ok && data.success) {
         setNotice(`User details updated successfully.`);
+        notifyDashboardSync("users");
         setEditingUser(null);
         loadUsers();
       } else {
@@ -159,6 +192,7 @@ const UserManagement = () => {
       const data = await res.json();
       if (res.ok && data.success) {
         setNotice("User permanently deleted from database.");
+        notifyDashboardSync("users");
         setDeleteId(null);
         loadUsers();
       } else {
@@ -176,6 +210,17 @@ const UserManagement = () => {
       day: "2-digit",
       month: "short",
       year: "numeric",
+    });
+  };
+
+  const formatDateTime = (dateStr) => {
+    if (!dateStr) return "—";
+    return new Date(dateStr).toLocaleString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
     });
   };
 
@@ -262,6 +307,32 @@ const UserManagement = () => {
             <small>Operational accounts</small>
           </div>
         </div>
+
+        <button
+          type="button"
+          className={`UserManagement-statCard UserManagement-statCard--interactive ${
+            paymentFilter === "Has Unpaid / Failed" ? "is-selected" : ""
+          }`}
+          onClick={() =>
+            setPaymentFilter((prev) =>
+              prev === "Has Unpaid / Failed"
+                ? "All Payment States"
+                : "Has Unpaid / Failed"
+            )
+          }
+        >
+          <div className="UserManagement-statIcon red">
+            <FiAlertTriangle />
+          </div>
+          <div>
+            <span>Payment Failed / Not Done</span>
+            <strong>{totalUnpaidAttempts}</strong>
+            <small>
+              {usersWithPaymentIssues} customer
+              {usersWithPaymentIssues === 1 ? "" : "s"} need follow-up
+            </small>
+          </div>
+        </button>
       </div>
 
       {/* TOOLBAR */}
@@ -313,6 +384,17 @@ const UserManagement = () => {
             <option value="Active">Active</option>
             <option value="Blocked">Blocked</option>
           </select>
+
+          <select
+            value={paymentFilter}
+            onChange={(e) => setPaymentFilter(e.target.value)}
+            className="UserManagement-select"
+          >
+            <option value="All Payment States">All Payment States</option>
+            <option value="Has Unpaid / Failed">Failed or Not Done Orders</option>
+            <option value="Payment Failed">Payment Failed Only</option>
+            <option value="Payment Not Done">Payment Not Done Only</option>
+          </select>
         </div>
       </div>
 
@@ -327,6 +409,7 @@ const UserManagement = () => {
                 <th>Phone</th>
                 <th>Role</th>
                 <th>Status</th>
+                <th>Unpaid / Failed Orders</th>
                 <th>Joined Date</th>
                 <th>Last Login</th>
                 <th>Actions</th>
@@ -389,6 +472,37 @@ const UserManagement = () => {
                       </span>
                     </td>
 
+                    <td>
+                      {Array.isArray(u.unpaidOrders) && u.unpaidOrders.length > 0 ? (
+                        <div className="UserManagement-paymentCell">
+                          <div className="UserManagement-paymentPills">
+                            {(u.failedPaymentCount || 0) > 0 && (
+                              <span className="UserManagement-payPill failed">
+                                Failed ({u.failedPaymentCount})
+                              </span>
+                            )}
+                            {(u.pendingPaymentCount || 0) > 0 && (
+                              <span className="UserManagement-payPill pending">
+                                Not Done ({u.pendingPaymentCount})
+                              </span>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            className="UserManagement-viewOrdersBtn"
+                            onClick={() => setSelectedPaymentUser(u)}
+                          >
+                            <FiEye size={13} />
+                            <span>
+                              ₹{Number(u.unpaidTotalAmount || 0).toLocaleString("en-IN")} • View
+                            </span>
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="UserManagement-payNone">No Issues</span>
+                      )}
+                    </td>
+
                     <td>{formatDate(u.createdAt)}</td>
 
                     <td>{formatDate(u.lastLogin || u.createdAt)}</td>
@@ -437,11 +551,17 @@ const UserManagement = () => {
             </div>
             <h3>No Users Found</h3>
             <p>
-              {search || providerFilter !== "All Providers" || statusFilter !== "All Status"
+              {search ||
+              providerFilter !== "All Providers" ||
+              statusFilter !== "All Status" ||
+              paymentFilter !== "All Payment States"
                 ? "No customer accounts match your search filters."
                 : "No customer accounts registered yet in MongoDB."}
             </p>
-            {(search || providerFilter !== "All Providers" || statusFilter !== "All Status") && (
+            {(search ||
+              providerFilter !== "All Providers" ||
+              statusFilter !== "All Status" ||
+              paymentFilter !== "All Payment States") && (
               <button
                 type="button"
                 className="UserManagement-refreshBtn"
@@ -450,6 +570,7 @@ const UserManagement = () => {
                   setProviderFilter("All Providers");
                   setStatusFilter("All Status");
                   setRoleFilter("All Roles");
+                  setPaymentFilter("All Payment States");
                 }}
               >
                 Clear Search & Filters
@@ -536,6 +657,163 @@ const UserManagement = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* UNPAID / FAILED PAYMENT ORDERS MODAL */}
+      {selectedPaymentUser && (
+        <div
+          className="UserManagement-modalOverlay"
+          onClick={() => setSelectedPaymentUser(null)}
+        >
+          <div
+            className="UserManagement-modal UserManagement-modal--wide"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="UserManagement-modalHeader">
+              <div>
+                <h3>Incomplete & Failed Order Payments</h3>
+                <p className="UserManagement-modalSub">
+                  {selectedPaymentUser.name} • {selectedPaymentUser.email}
+                  {selectedPaymentUser.phone ? ` • ${selectedPaymentUser.phone}` : ""}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="UserManagement-modalClose"
+                onClick={() => setSelectedPaymentUser(null)}
+              >
+                <FiX />
+              </button>
+            </div>
+
+            <div className="UserManagement-unpaidList">
+              {(selectedPaymentUser.unpaidOrders || []).map((ord) => {
+                const isFailed = ord.paymentStatus === "failed";
+                const addr = ord.deliveryAddress || {};
+                const fullAddr = [addr.village, addr.district, addr.state, addr.pincode]
+                  .filter(Boolean)
+                  .join(", ");
+
+                return (
+                  <article key={ord._id || ord.orderId} className="UserManagement-unpaidCard">
+                    <div className="UserManagement-unpaidTop">
+                      <div>
+                        <strong>Order #{ord.orderId}</strong>
+                        <small>{formatDateTime(ord.updatedAt || ord.createdAt)}</small>
+                        {ord.razorpayOrderId && (
+                          <small className="UserManagement-rzpId">
+                            Gateway Ref: {ord.razorpayOrderId}
+                          </small>
+                        )}
+                      </div>
+
+                      <div className="UserManagement-unpaidRight">
+                        <span
+                          className={`UserManagement-payPill ${
+                            isFailed ? "failed" : "pending"
+                          }`}
+                        >
+                          {isFailed ? "Payment Failed" : "Payment Not Done"}
+                        </span>
+                        <strong className="UserManagement-unpaidAmt">
+                          ₹{Number(ord.totalAmount || 0).toLocaleString("en-IN")}
+                        </strong>
+                      </div>
+                    </div>
+
+                    <div
+                      className={`UserManagement-failureReason ${
+                        isFailed ? "failed" : "pending"
+                      }`}
+                    >
+                      <FiAlertTriangle size={14} />
+                      <div>
+                        <strong>
+                          {isFailed ? "Failure Reason:" : "Payment Status:"}
+                        </strong>{" "}
+                        <span>
+                          {ord.paymentFailureReason ||
+                            (isFailed
+                              ? "Transaction failed during payment"
+                              : "Customer did not complete payment")}
+                        </span>
+                        {ord.paymentFailureCode && (
+                          <code> ({ord.paymentFailureCode})</code>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="UserManagement-unpaidProducts">
+                      <span className="UserManagement-unpaidSecLabel">
+                        <FiShoppingBag size={13} /> Selected Products (
+                        {Array.isArray(ord.items) ? ord.items.length : 0})
+                      </span>
+                      <div className="UserManagement-unpaidItems">
+                        {(ord.items || []).map((item, idx) => (
+                          <div key={idx} className="UserManagement-unpaidItem">
+                            <img
+                              src={resolveImageUrl(item.image)}
+                              alt={item.title}
+                              onError={(e) => {
+                                e.currentTarget.style.display = "none";
+                              }}
+                            />
+                            <div className="UserManagement-unpaidItemInfo">
+                              <strong>{item.title}</strong>
+                              <span>
+                                {item.category || "Equipment"} • Qty: {item.quantity} × ₹
+                                {Number(item.price || 0).toLocaleString("en-IN")}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {(addr.phone || fullAddr) && (
+                      <div className="UserManagement-unpaidAddr">
+                        <FiMapPin size={13} />
+                        <span>
+                          <strong>{addr.name || selectedPaymentUser.name}</strong>
+                          {addr.phone ? ` (${addr.phone})` : ""}
+                          {fullAddr ? ` — ${fullAddr}` : ""}
+                        </span>
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+
+            <div className="UserManagement-modalFollowUp">
+              <div className="UserManagement-followUpLinks">
+                {selectedPaymentUser.phone && (
+                  <a
+                    href={`tel:${selectedPaymentUser.phone}`}
+                    className="UserManagement-followBtn"
+                  >
+                    <FiPhone size={14} /> Call Customer
+                  </a>
+                )}
+                {selectedPaymentUser.email && (
+                  <a
+                    href={`mailto:${selectedPaymentUser.email}?subject=Complete your Rhinco Equipment order`}
+                    className="UserManagement-followBtn"
+                  >
+                    <FiMail size={14} /> Email Customer
+                  </a>
+                )}
+              </div>
+              <button
+                type="button"
+                className="UserManagement-cancelBtn"
+                onClick={() => setSelectedPaymentUser(null)}
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}

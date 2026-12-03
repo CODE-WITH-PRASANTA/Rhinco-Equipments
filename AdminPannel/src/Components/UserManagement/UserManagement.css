@@ -158,6 +158,29 @@
   color: #d97706;
 }
 
+.UserManagement-statIcon.red {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.UserManagement-statCard--interactive {
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.UserManagement-statCard--interactive:hover {
+  transform: translateY(-2px);
+  border-color: #fca5a5;
+  box-shadow: 0 8px 20px rgba(220, 38, 38, 0.08);
+}
+
+.UserManagement-statCard--interactive.is-selected {
+  border-color: #dc2626;
+  background: #fff9f9;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+}
+
 .UserManagement-statCard span {
   display: block;
   font-size: 0.825rem;
@@ -582,4 +605,252 @@
 
 .UserManagement-deleteConfirmBtn:hover {
   background: #b91c1c;
+}
+
+/* UNPAID / FAILED ORDER PAYMENT COLUMN & MODAL */
+.UserManagement-paymentCell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+
+.UserManagement-paymentPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.UserManagement-payPill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.UserManagement-payPill.failed {
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+.UserManagement-payPill.pending {
+  background: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+
+.UserManagement-payNone {
+  font-size: 0.78rem;
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+.UserManagement-viewOrdersBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.UserManagement-viewOrdersBtn:hover {
+  border-color: #166534;
+  color: #166534;
+  background: #f0fdf4;
+}
+
+.UserManagement-modal--wide {
+  max-width: 720px;
+}
+
+.UserManagement-modalSub {
+  margin: 0.25rem 0 0;
+  font-size: 0.82rem;
+  color: #64748b;
+}
+
+.UserManagement-unpaidList {
+  padding: 1.25rem 1.5rem;
+  max-height: 62vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  background: #f8fafc;
+}
+
+.UserManagement-unpaidCard {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 1rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.UserManagement-unpaidTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.UserManagement-unpaidTop strong {
+  display: block;
+  font-size: 0.95rem;
+  color: #0f172a;
+}
+
+.UserManagement-unpaidTop small {
+  display: block;
+  font-size: 0.76rem;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.UserManagement-rzpId {
+  font-family: monospace;
+}
+
+.UserManagement-unpaidRight {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+}
+
+.UserManagement-unpaidAmt {
+  font-size: 1.05rem;
+  color: #0f172a;
+}
+
+.UserManagement-failureReason {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.UserManagement-failureReason.failed {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+}
+
+.UserManagement-failureReason.pending {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+}
+
+.UserManagement-failureReason code {
+  font-size: 0.75rem;
+  opacity: 0.85;
+}
+
+.UserManagement-unpaidSecLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #475569;
+  margin-bottom: 0.5rem;
+}
+
+.UserManagement-unpaidItems {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.UserManagement-unpaidItem {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.UserManagement-unpaidItem img {
+  width: 42px;
+  height: 42px;
+  border-radius: 6px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.UserManagement-unpaidItemInfo strong {
+  display: block;
+  font-size: 0.85rem;
+  color: #0f172a;
+}
+
+.UserManagement-unpaidItemInfo span {
+  display: block;
+  font-size: 0.76rem;
+  color: #64748b;
+}
+
+.UserManagement-unpaidAddr {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  padding-top: 0.6rem;
+  border-top: 1px dashed #e2e8f0;
+  font-size: 0.8rem;
+  color: #475569;
+}
+
+.UserManagement-modalFollowUp {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid #e2e8f0;
+  background: #ffffff;
+  flex-wrap: wrap;
+}
+
+.UserManagement-followUpLinks {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.UserManagement-followBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.55rem 0.95rem;
+  border-radius: 8px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.UserManagement-followBtn:hover {
+  background: #dcfce7;
 }

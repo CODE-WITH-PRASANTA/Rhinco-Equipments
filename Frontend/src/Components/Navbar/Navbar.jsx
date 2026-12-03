@@ -28,10 +28,11 @@ import {
 import logo from "../../assets/Rhino-logo-removebg-preview.png";
 import "./Navbar.css";
 import { useCart, useWishlist } from "../../context/CartWishlistContext";
+const API_URL = import.meta.env.VITE_API_URL;
+import { cachedFetchJson } from "../../utils/apiCache";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 const CATEGORIES_API = `${API_URL}/categories`;
-const PRODUCTS_API = `${API_URL}/products`;
+const PRODUCTS_API = `${API_URL}/products?summary=true`;
 const MACHINERY_API = `${API_URL}/machinery`;
 
 const Navbar = () => {
@@ -111,9 +112,9 @@ const Navbar = () => {
       setCategoriesLoading(true);
 
       const [catRes, prodRes, machRes] = await Promise.all([
-        fetch(CATEGORIES_API).then((r) => r.json()).catch(() => ({ data: [] })),
-        fetch(PRODUCTS_API).then((r) => r.json()).catch(() => ({ data: [] })),
-        fetch(MACHINERY_API).then((r) => r.json()).catch(() => ({ data: [] })),
+        cachedFetchJson(CATEGORIES_API).catch(() => ({ data: [] })),
+        cachedFetchJson(PRODUCTS_API).catch(() => ({ data: [] })),
+        cachedFetchJson(MACHINERY_API).catch(() => ({ data: [] })),
       ]);
 
       const rawCats = Array.isArray(catRes?.data) ? catRes.data : [];

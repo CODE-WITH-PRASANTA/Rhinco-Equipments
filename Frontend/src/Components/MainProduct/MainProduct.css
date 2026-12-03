@@ -574,24 +574,24 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 190px;
-  background: #fafafa;
+  height: 210px;
+  background: #f1f5f9;
   overflow: hidden;
-  padding: 12px;
+  padding: 0;
 }
 
 .FkProducts-imgLink {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
   width: 100%;
   height: 100%;
 }
 
 .FkProducts-img {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
   transition: transform 0.25s ease;
 }
 
@@ -1033,5 +1033,82 @@
   .FkProducts-wishlistBtn {
     width: 100%;
     justify-content: center;
+  }
+}
+
+/* SKELETON LOADING CARDS */
+.FkProducts-skeletonCard {
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #e5e7eb;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.FkProducts-skeletonImg {
+  height: 210px;
+  background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+  background-size: 200% 100%;
+  animation: fkSkeletonPulse 1.3s ease-in-out infinite;
+}
+
+.FkProducts-skeletonBody {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.FkProducts-skeletonLine {
+  height: 14px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+  background-size: 200% 100%;
+  animation: fkSkeletonPulse 1.3s ease-in-out infinite;
+  width: 100%;
+}
+
+.FkProducts-skeletonLine.short {
+  width: 45%;
+  height: 12px;
+}
+
+.FkProducts-skeletonLine.medium {
+  width: 72%;
+}
+
+.FkProducts-skeletonFooter {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.FkProducts-skeletonPrice {
+  width: 80px;
+  height: 22px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+  background-size: 200% 100%;
+  animation: fkSkeletonPulse 1.3s ease-in-out infinite;
+}
+
+.FkProducts-skeletonBtn {
+  width: 96px;
+  height: 34px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+  background-size: 200% 100%;
+  animation: fkSkeletonPulse 1.3s ease-in-out infinite;
+}
+
+@keyframes fkSkeletonPulse {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
   }
 }

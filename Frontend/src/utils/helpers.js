@@ -2,11 +2,10 @@
  * Frontend Utilities & Helpers
  */
 
-import { API_URL, BACKEND_URL } from "./apiConfig.js";
+const BACKEND_ORIGIN = import.meta.env.VITE_BACKEND_URL;
 
-export { API_URL, BACKEND_URL };
-
-const BACKEND_ORIGIN = BACKEND_URL;
+export const NO_IMAGE_PLACEHOLDER =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 400 300'%3E%3Crect width='100%25' height='100%25' fill='%23f1f5f2'/%3E%3Crect x='145' y='95' width='110' height='95' rx='10' fill='none' stroke='%239bb3a2' stroke-width='4'/%3E%3Ccircle cx='178' cy='128' r='10' fill='%239bb3a2'/%3E%3Cpath d='M155 178 l30-30 24 22 18-16 18 24z' fill='%239bb3a2'/%3E%3C/svg%3E";
 
 /**
  * Resolves an image URL:

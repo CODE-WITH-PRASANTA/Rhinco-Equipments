@@ -20,7 +20,8 @@ import {
   FiCheck,
 } from "react-icons/fi";
 import "./ReviewManagement.css";
-import { API_URL } from "../../utils/apiConfig";
+import { notifyDashboardSync } from "../../utils/helpers";
+const API_URL = import.meta.env.VITE_API_URL;
 
 const REVIEWS_API = `${API_URL}/reviews`;
 
@@ -182,6 +183,7 @@ const ReviewManagement = () => {
       setIsModalOpen(false);
       setEditingId(null);
       setForm(emptyReviewForm());
+      notifyDashboardSync("reviews");
       await loadReviews();
     } catch (err) {
       console.error("Save error:", err);
@@ -208,6 +210,7 @@ const ReviewManagement = () => {
       }
 
       setNotice(`Review marked as ${nextStatus}.`);
+      notifyDashboardSync("reviews");
       await loadReviews();
     } catch (err) {
       console.error("Status error:", err);
@@ -229,6 +232,7 @@ const ReviewManagement = () => {
       }
 
       setNotice("Review deleted successfully from database.");
+      notifyDashboardSync("reviews");
       setDeleteId(null);
       await loadReviews();
     } catch (err) {

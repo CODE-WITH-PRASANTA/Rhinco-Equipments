@@ -16,10 +16,17 @@ import {
   BadgePercent,
   Sparkles,
   Star,
+  Award,
+  Layers,
+  Zap,
+  PackageCheck,
 } from "lucide-react";
 import "./MachineryDetails.css";
 import "../MachinaryEquipmentOne/MachinaryEquipmentOne.css";
-import { resolveImageUrl, toMachinerySlug, API_URL } from "../../utils/helpers";
+import { resolveImageUrl, toMachinerySlug } from "../../utils/helpers";
+
+const API_URL = import.meta.env.VITE_API_URL;
+import { cachedFetchJson, invalidateApiCache } from "../../utils/apiCache";
 import MachineryEnquiryModal from "../Common/MachineryEnquiryModal";
 
 const MACHINERY_API = `${API_URL}/machinery`;
@@ -27,8 +34,7 @@ const ENQUIRIES_API = `${API_URL}/enquiries`;
 const REVIEWS_API = `${API_URL}/reviews`;
 
 const tabs = [
-  { id: "specifications", label: "Specifications", icon: "settings" },
-  { id: "description", label: "Overview & Features", icon: "layers" },
+  { id: "description", label: "Overview & Description", icon: "layers" },
   { id: "documents", label: "Required Documents", icon: "document" },
   { id: "reviews", label: "Customer Reviews", icon: "star" },
 ];
@@ -128,7 +134,7 @@ const MachineryDetails = () => {
   const [notFoundSearch, setNotFoundSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [activeImage, setActiveImage] = useState("");
-  const [activeTab, setActiveTab] = useState("specifications");
+  const [activeTab, setActiveTab] = useState("description");
 
   // Reviews state
   const [reviews, setReviews] = useState([]);
@@ -172,9 +178,8 @@ const MachineryDetails = () => {
 
         // Fetch full machinery list for catalogue fallback and related items
         try {
-          const res = await fetch(MACHINERY_API);
-          const data = await res.json();
-          if (res.ok && data.success && Array.isArray(data.data)) {
+          const data = await cachedFetchJson(MACHINERY_API);
+          if (data?.success && Array.isArray(data.data)) {
             allList = data.data;
           }
         } catch (e) {
@@ -331,6 +336,7 @@ const MachineryDetails = () => {
         if (data.data) {
           setReviews((prev) => [data.data, ...prev]);
         }
+        invalidateApiCache("/machinery");
       } else {
         alert(data.message || "Could not submit review.");
       }
@@ -613,44 +619,15 @@ const MachineryDetails = () => {
                 })}
               </div>
             )}
-
-            {/* Machinery Trust Features Bar */}
-            <div className="MachineryDetails-trust-bar">
-              <div className="MachineryDetails-trust-item">
-                <Tractor size={18} />
-                <div>
-                  <strong>OEM Certified Implement</strong>
-                  <span>Direct from authorized factory</span>
-                </div>
-              </div>
-              <div className="MachineryDetails-trust-item">
-                <ShieldCheck size={18} />
-                <div>
-                  <strong>Subsidy Paperwork</strong>
-                  <span>Assistance in your district</span>
-                </div>
-              </div>
-              <div className="MachineryDetails-trust-item">
-                <CheckCircle2 size={18} />
-                <div>
-                  <strong>On-Farm Field Demo</strong>
-                  <span>Pre-delivery trial & setup</span>
-                </div>
-              </div>
-              <div className="MachineryDetails-trust-item">
-                <FileText size={18} />
-                <div>
-                  <strong>1-Year Warranty</strong>
-                  <span>Genuine spare parts support</span>
-                </div>
-              </div>
-            </div>
           </div>
 
           {/* Product information */}
           <div className="MachineryDetails-info-card">
             <div className="MachineryDetails-header-row">
-              <div className="MachineryDetails-brand">{brand.toUpperCase()}</div>
+              <div className="MachineryDetails-metaLeft">
+                <span className="MachineryDetails-brand">{brand}</span>
+                <span className="MachineryDetails-categoryPill">{category}</span>
+              </div>
               {modelName && (
                 <span className="MachineryDetails-model-badge">
                   Model: {modelName}
@@ -684,21 +661,19 @@ const MachineryDetails = () => {
                 {realAvgRating ? `${realAvgRating} / 5.0` : "No ratings yet"}
               </span>
               <span className="MachineryDetails-rating-dot">•</span>
-              <button
-                type="button"
-                className="MachineryDetails-rating-link"
-                onClick={() => setActiveTab("reviews")}
-              >
+              <span className="MachineryDetails-rating-countText">
                 {realReviewsCount > 0
-                  ? `${realReviewsCount} Verified Field ${realReviewsCount === 1 ? "Review" : "Reviews"}`
-                  : "0 Reviews (Write a Review)"}
-              </button>
+                  ? `${realReviewsCount} Verified ${realReviewsCount === 1 ? "Review" : "Reviews"}`
+                  : "0 Reviews"}
+              </span>
             </div>
 
             {/* Price wrap */}
             <div className="MachineryDetails-price-wrap">
               <div className="MachineryDetails-price-numbers">
-                <div className="MachineryDetails-price">{formatPrice(currentPrice)}</div>
+                <div className="MachineryDetails-price">
+                  {currentPrice > 0 ? formatPrice(currentPrice) : "Price on Request"}
+                </div>
                 {discountPercent > 0 && originalPrice > 0 && (
                   <>
                     <del className="MachineryDetails-old-price">
@@ -710,27 +685,95 @@ const MachineryDetails = () => {
                   </>
                 )}
               </div>
+              <p className="MachineryDetails-price-subsidy-note">
+                Authorized District Dealer Dispatch • Government Subsidy & Finance Support
+              </p>
             </div>
 
-            {/* Quick Specs 4-Card Matrix */}
-            <div className="MachineryDetails-quick-specs">
-              <div className="MachineryDetails-quick-spec-item">
-                <span>Power Required</span>
-                <strong>{power}</strong>
+            {/* Stock / Availability Badge */}
+            <div className="MachineryDetails-stockBadge">
+              <span className="stock-dot" />
+              <span>
+                {machine.status || (machine.availableAtStore === "No" ? "Available on Order" : "Available at Authorized Showrooms")}
+              </span>
+            </div>
+
+            {/* MACHINERY SPECIFICATIONS SHOWCASE (ABOVE ACTION CONTROLS) */}
+            <div className="MachineryDetails-specPanel">
+              <div className="MachineryDetails-specPanelHeader">
+                <div className="MachineryDetails-specPanelTitle">
+                  <FileText size={15} />
+                  <span>Key Specifications</span>
+                </div>
+                <span className="MachineryDetails-specPanelBadge">OEM Verified</span>
               </div>
-              <div className="MachineryDetails-quick-spec-item">
-                <span>Implement Type</span>
-                <strong>{machine.implementType || category}</strong>
-              </div>
-              <div className="MachineryDetails-quick-spec-item">
-                <span>Dispatch Location</span>
-                <strong>Authorized District Dealer</strong>
-              </div>
-              <div className="MachineryDetails-quick-spec-item">
-                <span>Availability</span>
-                <strong className={machine.status === "Available" ? "status-available" : "status-unavailable"}>
-                  {machine.status || (machine.availableAtStore === "Yes" ? "In Stock" : "On Order")}
-                </strong>
+              <div className="MachineryDetails-specPanelList">
+                <div className="MachineryDetails-specItem">
+                  <span className="spec-item-icon"><Award size={14} /></span>
+                  <div className="spec-item-text">
+                    <span className="spec-item-label">Brand / Manufacturer</span>
+                    <strong className="spec-item-val">{brand}</strong>
+                  </div>
+                </div>
+                <div className="MachineryDetails-specItem">
+                  <span className="spec-item-icon"><Tag size={14} /></span>
+                  <div className="spec-item-text">
+                    <span className="spec-item-label">Model / Code</span>
+                    <strong className="spec-item-val">
+                      {modelName || `EQP-${String(machine._id || machine.id || "").slice(-4).toUpperCase()}`}
+                    </strong>
+                  </div>
+                </div>
+                <div className="MachineryDetails-specItem">
+                  <span className="spec-item-icon"><Tractor size={14} /></span>
+                  <div className="spec-item-text">
+                    <span className="spec-item-label">Implement Type</span>
+                    <strong className="spec-item-val">{machine.implementType || category}</strong>
+                  </div>
+                </div>
+                <div className="MachineryDetails-specItem">
+                  <span className="spec-item-icon"><Layers size={14} /></span>
+                  <div className="spec-item-text">
+                    <span className="spec-item-label">Category</span>
+                    <strong className="spec-item-val">{category}</strong>
+                  </div>
+                </div>
+                <div className="MachineryDetails-specItem">
+                  <span className="spec-item-icon"><Zap size={14} /></span>
+                  <div className="spec-item-text">
+                    <span className="spec-item-label">Power Required</span>
+                    <strong className="spec-item-val">{power}</strong>
+                  </div>
+                </div>
+                <div className="MachineryDetails-specItem">
+                  <span className="spec-item-icon"><ShieldCheck size={14} /></span>
+                  <div className="spec-item-text">
+                    <span className="spec-item-label">Warranty</span>
+                    <strong className="spec-item-val">{machine.warranty || "1 Year Standard"}</strong>
+                  </div>
+                </div>
+                <div className="MachineryDetails-specItem">
+                  <span className="spec-item-icon"><PackageCheck size={14} /></span>
+                  <div className="spec-item-text">
+                    <span className="spec-item-label">Availability</span>
+                    <strong className="spec-item-val">
+                      {machine.availableAtStore === "No" ? "Available on Order" : "In Stock at Showrooms"}
+                    </strong>
+                  </div>
+                </div>
+                <div className="MachineryDetails-specItem">
+                  <span className="spec-item-icon"><CheckCircle2 size={14} /></span>
+                  <div className="spec-item-text">
+                    <span className="spec-item-label">Operational Status</span>
+                    <strong
+                      className={`spec-item-val ${
+                        machine.status === "Available" ? "status-available" : ""
+                      }`}
+                    >
+                      {machine.status || "Available"}
+                    </strong>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -753,15 +796,6 @@ const MachineryDetails = () => {
                 </svg>
               </button>
             </div>
-
-            <div className="MachineryDetails-info-divider" />
-
-            <div className="MachineryDetails-dealer-note">
-              <ShieldCheck size={22} className="dealer-note-shield" />
-              <p>
-                <strong>Direct Authorized District Dealer Dispatch:</strong> Your request connects directly with an authorized dealer in your district for subsidy paperwork, finance assistance, and on-farm machinery delivery.
-              </p>
-            </div>
           </div>
         </div>
 
@@ -777,130 +811,18 @@ const MachineryDetails = () => {
                 onClick={() => setActiveTab(tab.id)}
               >
                 <TabIcon type={tab.icon} />
-                <span>{tab.label}</span>
+                <span>
+                  {tab.id === "reviews" ? `${tab.label} (${reviews.length})` : tab.label}
+                </span>
               </button>
             ))}
           </div>
 
           <div className="MachineryDetails-tab-panel">
-            {/* SPECIFICATIONS TAB */}
-            {activeTab === "specifications" && (
-              <div className="MachineryDetails-tab-content">
-                <div className="MachineryDetails-tab-header-row">
-                  <div>
-                    <h3 className="MachineryDetails-tab-heading">
-                      Technical Specifications & Parameters
-                    </h3>
-                    <p className="MachineryDetails-tab-subheading">
-                      Real engineering metrics and operational parameters for {title}.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    className="MachineryDetails-tab-action-btn"
-                    onClick={() => handleOpenEnquiry(`Technical specification enquiry for ${title}.`)}
-                  >
-                    Request Full Spec Sheet
-                  </button>
-                </div>
-
-                {/* Primary Specifications Grid */}
-                <div className="MachineryDetails-spec-grid">
-                  <div className="MachineryDetails-spec-card">
-                    <span className="MachineryDetails-spec-label">Brand / Manufacturer</span>
-                    <strong className="MachineryDetails-spec-value">{brand}</strong>
-                  </div>
-                  <div className="MachineryDetails-spec-card">
-                    <span className="MachineryDetails-spec-label">Model / Series</span>
-                    <strong className="MachineryDetails-spec-value">{modelName || "Standard Edition"}</strong>
-                  </div>
-                  <div className="MachineryDetails-spec-card">
-                    <span className="MachineryDetails-spec-label">Implement / Machine Type</span>
-                    <strong className="MachineryDetails-spec-value">{machine.implementType || category}</strong>
-                  </div>
-                  <div className="MachineryDetails-spec-card">
-                    <span className="MachineryDetails-spec-label">Equipment Category</span>
-                    <strong className="MachineryDetails-spec-value">{category}</strong>
-                  </div>
-                  <div className="MachineryDetails-spec-card">
-                    <span className="MachineryDetails-spec-label">Tractor Power Required</span>
-                    <strong className="MachineryDetails-spec-value highlighted">{power}</strong>
-                  </div>
-                  <div className="MachineryDetails-spec-card">
-                    <span className="MachineryDetails-spec-label">Machine Code / ID</span>
-                    <strong className="MachineryDetails-spec-value">
-                      {machine.code || `EQP-${String(machine._id || machine.id).slice(-4).toUpperCase()}`}
-                    </strong>
-                  </div>
-                  <div className="MachineryDetails-spec-card">
-                    <span className="MachineryDetails-spec-label">Store Availability</span>
-                    <strong className="MachineryDetails-spec-value">
-                      {machine.availableAtStore === "No" ? "Available on Order" : "In Stock at Showrooms"}
-                    </strong>
-                  </div>
-                  <div className="MachineryDetails-spec-card">
-                    <span className="MachineryDetails-spec-label">Operational Status</span>
-                    <strong
-                      className={`MachineryDetails-spec-value ${machine.status === "Available" ? "status-available" : "status-unavailable"}`}
-                    >
-                      {machine.status || "Available"}
-                    </strong>
-                  </div>
-                  <div className="MachineryDetails-spec-card">
-                    <span className="MachineryDetails-spec-label">Ex-Showroom Price</span>
-                    <strong className="MachineryDetails-spec-value">{formatPrice(machine.price || basePrice)}</strong>
-                  </div>
-                  <div className="MachineryDetails-spec-card">
-                    <span className="MachineryDetails-spec-label">Offer / Discount Price</span>
-                    <strong className="MachineryDetails-spec-value highlighted-price">
-                      {discountPrice > 0 ? formatPrice(discountPrice) : "Contact for Best Quotation"}
-                    </strong>
-                  </div>
-                </div>
-
-                {/* Real Rich Specifications from DB */}
-                {machine.specification && (
-                  <div className="MachineryDetails-rich-box">
-                    <div className="MachineryDetails-rich-box-header">
-                      <svg viewBox="0 0 24 24" fill="none" width="18" height="18" stroke="#166534">
-                        <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" strokeWidth="2" strokeLinecap="round" />
-                      </svg>
-                      <h4>Engineering Build & Detailed Parameters</h4>
-                    </div>
-                    <div
-                      className="MachineryDetails-rich-box-content"
-                      dangerouslySetInnerHTML={{ __html: machine.specification }}
-                    />
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* OVERVIEW & FEATURES TAB */}
+            {/* OVERVIEW & DESCRIPTION TAB */}
             {activeTab === "description" && (
               <div className="MachineryDetails-tab-content">
-                <div className="MachineryDetails-tab-header-row">
-                  <div>
-                    <h3 className="MachineryDetails-tab-heading">
-                      Product Overview & Field Capabilities
-                    </h3>
-                    <p className="MachineryDetails-tab-subheading">
-                      Verified features, operational performance, and application guide.
-                    </p>
-                  </div>
-                </div>
-
-                {/* Machine Summary Pills */}
-                <div className="MachineryDetails-summary-pills">
-                  <span className="MachineryDetails-pill">OEM: {brand}</span>
-                  <span className="MachineryDetails-pill">Type: {machine.implementType || category}</span>
-                  <span className="MachineryDetails-pill">Power: {power}</span>
-                  <span className="MachineryDetails-pill success">
-                    Status: {machine.status || "Verified Equipment"}
-                  </span>
-                </div>
-
-                {/* Real Rich Description from DB */}
+                <h3 className="MachineryDetails-tab-heading">Product Overview</h3>
                 {machine.description ? (
                   <div
                     className="MachineryDetails-description-body"
@@ -908,43 +830,9 @@ const MachineryDetails = () => {
                   />
                 ) : (
                   <div className="MachineryDetails-empty-desc">
-                    <p>
-                      Official product overview, setup instructions, and field trial performance details
-                      are available from our technical specialists.
-                    </p>
+                    <p>No additional description provided for this machinery.</p>
                   </div>
                 )}
-
-                {/* Feature Highlights Grid */}
-                <div className="MachineryDetails-highlights-grid">
-                  <div className="MachineryDetails-highlight-card">
-                    <div className="MachineryDetails-highlight-icon">
-                      <CheckCircle2 size={20} />
-                    </div>
-                    <div>
-                      <h5>Heavy-Duty Construction</h5>
-                      <p>Built with robust structural steel for rigorous operations in wet and dry soils.</p>
-                    </div>
-                  </div>
-                  <div className="MachineryDetails-highlight-card">
-                    <div className="MachineryDetails-highlight-icon">
-                      <Tractor size={20} />
-                    </div>
-                    <div>
-                      <h5>Tractor Optimized</h5>
-                      <p>Engineered for minimal engine wear, low fuel consumption, and smooth PTO power transfer.</p>
-                    </div>
-                  </div>
-                  <div className="MachineryDetails-highlight-card">
-                    <div className="MachineryDetails-highlight-icon">
-                      <ShieldCheck size={20} />
-                    </div>
-                    <div>
-                      <h5>Genuine Spare Parts & Support</h5>
-                      <p>Fully backed by Rhinco Equipment authorized dealers with warranty coverage.</p>
-                    </div>
-                  </div>
-                </div>
               </div>
             )}
 

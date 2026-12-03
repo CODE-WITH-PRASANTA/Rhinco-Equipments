@@ -96,11 +96,11 @@ const machinerySchema = new mongoose.Schema(
     },
     rating: {
       type: Number,
-      default: 4.8,
+      default: 0,
     },
     reviews: {
       type: Number,
-      default: 8,
+      default: 0,
     },
     machineImages: {
       type: [mongoose.Schema.Types.Mixed],
@@ -158,5 +158,12 @@ machinerySchema.pre('save', function () {
     this.code = `EQP-${Math.floor(1000 + Math.random() * 9000)}`;
   }
 });
+
+// Indexes for fast sorting and filtering on deployed databases
+machinerySchema.index({ createdAt: -1 });
+machinerySchema.index({ category: 1, createdAt: -1 });
+machinerySchema.index({ status: 1, createdAt: -1 });
+machinerySchema.index({ price: 1 });
+machinerySchema.index({ title: 1 });
 
 module.exports = mongoose.model('Machinery', machinerySchema);

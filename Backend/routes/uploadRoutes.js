@@ -82,7 +82,8 @@ const processAndSaveFile = async (file, folder = '') => {
       const finalPath = path.join(targetDir, finalFilename);
 
       await sharp(file.buffer)
-        .webp({ quality: 85, effort: 4 })
+        .resize({ width: 1200, height: 1200, fit: 'inside', withoutEnlargement: true })
+        .webp({ quality: 80, effort: 4 })
         .toFile(finalPath);
 
       const stats = await fs.promises.stat(finalPath);

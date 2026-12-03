@@ -15,8 +15,10 @@ import {
 } from "lucide-react";
 import GoogleAuthButton from "../../Components/GoogleAuthButton/GoogleAuthButton";
 import "./Login.css";
+import { parseApiResponse, explainError } from "../../utils/errorHandler";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const API_URL = import.meta.env.VITE_API_URL;
+
 const LOGIN_API = `${API_URL}/auth/login`;
 
 const Login = () => {
@@ -65,10 +67,10 @@ const Login = () => {
         }),
       });
 
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.message || "Invalid credentials. Please try again.");
-      }
+      const data = await parseApiResponse(
+        res,
+        "Invalid credentials. Please try again."
+      );
 
       // Save user session
       localStorage.setItem("rhinco_user", JSON.stringify(data.user));
@@ -86,7 +88,12 @@ const Login = () => {
         navigate(target, { replace: true });
       }, 1000);
     } catch (err) {
-      setError(err.message || "Something went wrong. Please try again.");
+      const explained = explainError(err, "Sign-in failed");
+      setError(
+        explained.why && !explained.message.includes(explained.why)
+          ? `${explained.message} (${explained.why})`
+          : explained.message
+      );
     } finally {
       setLoading(false);
     }

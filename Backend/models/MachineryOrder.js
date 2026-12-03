@@ -137,4 +137,7 @@ machineryOrderSchema.pre('save', function (next) {
   }
 });
 
+machineryOrderSchema.index({ createdAt: -1 });
+machineryOrderSchema.index({ status: 1, createdAt: -1 });
+
 module.exports = mongoose.model('MachineryOrder', machineryOrderSchema);

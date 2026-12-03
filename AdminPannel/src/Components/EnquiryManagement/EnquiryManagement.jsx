@@ -22,7 +22,8 @@ import {
   FiCheck,
 } from "react-icons/fi";
 import "./EnquiryManagement.css";
-import { API_URL } from "../../utils/apiConfig";
+import { notifyDashboardSync } from "../../utils/helpers";
+const API_URL = import.meta.env.VITE_API_URL;
 
 const ENQUIRIES_API = `${API_URL}/enquiries`;
 
@@ -132,6 +133,7 @@ const EnquiryManagement = () => {
       }
 
       setNotice(`Enquiry status updated to ${newStatus}.`);
+      notifyDashboardSync("enquiries");
       await loadEnquiries();
       if (selectedEnquiry && (selectedEnquiry._id || selectedEnquiry.id) === id) {
         setSelectedEnquiry((prev) => ({ ...prev, status: newStatus }));
@@ -200,6 +202,7 @@ const EnquiryManagement = () => {
       setIsModalOpen(false);
       setEditingId(null);
       setForm(emptyEnquiryForm());
+      notifyDashboardSync("enquiries");
       await loadEnquiries();
     } catch (err) {
       console.error("Save error:", err);
@@ -223,6 +226,7 @@ const EnquiryManagement = () => {
       }
 
       setNotice("Enquiry deleted successfully from database.");
+      notifyDashboardSync("enquiries");
       setDeleteId(null);
       if (selectedEnquiry && (selectedEnquiry._id || selectedEnquiry.id) === deleteId) {
         setSelectedEnquiry(null);

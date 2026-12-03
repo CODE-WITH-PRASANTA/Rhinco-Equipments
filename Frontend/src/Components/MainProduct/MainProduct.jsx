@@ -21,9 +21,12 @@ import {
 import "./MainProduct.css";
 import { useCart, useWishlist } from "../../context/CartWishlistContext";
 import { resolveImageUrl, toProductSlug } from "../../utils/helpers";
-import { API_URL } from "../../utils/apiConfig";
+
+const API_URL = import.meta.env.VITE_API_URL;
+import { cachedFetchJson } from "../../utils/apiCache";
 
 const PRODUCTS_API = `${API_URL}/products`;
+const PRODUCTS_LIST_API = `${PRODUCTS_API}?summary=true`;
 const HELPLINE_PHONE = "+91 98765 43210";
 const HELPLINE_TEL = "+919876543210";
 
@@ -78,15 +81,20 @@ const MainProduct = () => {
     if (q) setSearch(q);
   }, [searchParams]);
 
-  // Fetch real products from backend database
+  // Fetch real products from backend database with client caching & background revalidation
   useEffect(() => {
     let isMounted = true;
     const fetchProducts = async () => {
       try {
         setLoading(true);
-        const res = await fetch(PRODUCTS_API);
-        const data = await res.json();
-        if (res.ok && data.success && Array.isArray(data.data)) {
+        const data = await cachedFetchJson(PRODUCTS_LIST_API, {
+          onRevalidate: (fresh) => {
+            if (isMounted && fresh?.success && Array.isArray(fresh.data)) {
+              setAllProducts(fresh.data);
+            }
+          },
+        });
+        if (data?.success && Array.isArray(data.data)) {
           if (isMounted) setAllProducts(data.data);
         }
       } catch (err) {
@@ -217,7 +225,7 @@ const MainProduct = () => {
 
       // Rating filter
       if (minRating > 0) {
-        const r = Number(product.rating || 4.8);
+        const r = Number(product.rating || 0);
         if (r < minRating) return false;
       }
 
@@ -750,9 +758,21 @@ const MainProduct = () => {
 
           {/* Products Grid Area */}
           {loading ? (
-            <div className="FkProducts-loadingState">
-              <div className="FkProducts-spinner" />
-              <p>Loading farm products and spare parts...</p>
+            <div className="FkProducts-grid" aria-busy="true" aria-label="Loading products">
+              {Array.from({ length: 8 }).map((_, idx) => (
+                <div key={idx} className="FkProducts-skeletonCard">
+                  <div className="FkProducts-skeletonImg" />
+                  <div className="FkProducts-skeletonBody">
+                    <div className="FkProducts-skeletonLine short" />
+                    <div className="FkProducts-skeletonLine" />
+                    <div className="FkProducts-skeletonLine medium" />
+                    <div className="FkProducts-skeletonFooter">
+                      <div className="FkProducts-skeletonPrice" />
+                      <div className="FkProducts-skeletonBtn" />
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           ) : filteredProducts.length === 0 ? (
             <div className="FkProducts-emptyState">
@@ -813,6 +833,7 @@ const MainProduct = () => {
                             alt={title}
                             className="FkProducts-img"
                             loading="lazy"
+                            decoding="async"
                             onError={(e) => {
                               e.currentTarget.style.display = "none";
                             }}
@@ -858,32 +879,39 @@ const MainProduct = () => {
                       </h3>
 
                       {/* Ratings */}
-                      <div className="FkProducts-ratingRow">
-                        <div className="FkProducts-stars">
-                          {[1, 2, 3, 4, 5].map((s) => (
-                            <Star
-                              key={s}
-                              size={12}
-                              fill={
-                                s <= Math.floor(product.rating || 5)
-                                  ? "#f59e0b"
-                                  : "#e2e8f0"
-                              }
-                              color={
-                                s <= Math.floor(product.rating || 5)
-                                  ? "#f59e0b"
-                                  : "#cbd5e1"
-                              }
-                            />
-                          ))}
-                        </div>
-                        <span className="FkProducts-ratingNum">
-                          {product.rating || 4.8}
-                        </span>
-                        <span className="FkProducts-reviewCount">
-                          ({product.reviews || 12})
-                        </span>
-                      </div>
+                      {(() => {
+                        const realRating = Number(product.rating || 0);
+                        const realReviews = Number(product.reviews || 0);
+                        const hasReviews = realReviews > 0 && realRating > 0;
+                        return (
+                          <div className="FkProducts-ratingRow">
+                            <div className="FkProducts-stars">
+                              {[1, 2, 3, 4, 5].map((s) => (
+                                <Star
+                                  key={s}
+                                  size={12}
+                                  fill={
+                                    hasReviews && s <= Math.round(realRating)
+                                      ? "#f59e0b"
+                                      : "#e2e8f0"
+                                  }
+                                  color={
+                                    hasReviews && s <= Math.round(realRating)
+                                      ? "#f59e0b"
+                                      : "#cbd5e1"
+                                  }
+                                />
+                              ))}
+                            </div>
+                            <span className="FkProducts-ratingNum">
+                              {hasReviews ? realRating.toFixed(1) : "0.0"}
+                            </span>
+                            <span className="FkProducts-reviewCount">
+                              ({realReviews})
+                            </span>
+                          </div>
+                        );
+                      })()}
 
                       {/* Footer */}
                       <div className="FkProducts-cardFooter">

@@ -1,4 +1,6 @@
 const Review = require('../models/Review');
+const { invalidateCache } = require('../utils/responseCache');
+const { sendControllerError } = require('../middleware/errorHandler');
 
 // @desc    Get all reviews
 // @route   GET /api/reviews
@@ -79,7 +81,7 @@ exports.getReviews = async (req, res) => {
     });
   } catch (error) {
     console.error('Error fetching reviews:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error);
   }
 };
 
@@ -94,7 +96,7 @@ exports.getReviewById = async (req, res) => {
     res.json({ success: true, data: review });
   } catch (error) {
     console.error('Error fetching review by id:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error);
   }
 };
 
@@ -148,6 +150,9 @@ exports.createReview = async (req, res) => {
       avatar: avatar || '',
     });
 
+    invalidateCache('products');
+    invalidateCache('machinery');
+
     res.status(201).json({
       success: true,
       message: 'Review saved successfully in database',
@@ -155,7 +160,7 @@ exports.createReview = async (req, res) => {
     });
   } catch (error) {
     console.error('Error creating review:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error);
   }
 };
 
@@ -203,6 +208,9 @@ exports.updateReview = async (req, res) => {
 
     const updated = await review.save();
 
+    invalidateCache('products');
+    invalidateCache('machinery');
+
     res.json({
       success: true,
       message: 'Review updated successfully in database',
@@ -210,7 +218,7 @@ exports.updateReview = async (req, res) => {
     });
   } catch (error) {
     console.error('Error updating review:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error);
   }
 };
 
@@ -225,12 +233,15 @@ exports.deleteReview = async (req, res) => {
 
     await Review.findByIdAndDelete(req.params.id);
 
+    invalidateCache('products');
+    invalidateCache('machinery');
+
     res.json({
       success: true,
       message: 'Review deleted successfully from database',
     });
   } catch (error) {
     console.error('Error deleting review:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error);
   }
 };

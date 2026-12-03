@@ -1,13 +1,16 @@
 const Product = require('../models/Product');
 const { saveMultipleBase64Images } = require('../utils/saveBase64Image');
+const { getCached, setCached, invalidateCache } = require('../utils/responseCache');
+const { getApprovedReviewStats, resolveItemReviewStats } = require('../utils/reviewStats');
+const { sendControllerError } = require('../middleware/errorHandler');
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB max image size
 
 // Format product for complete compatibility across both frontend and admin panel
-const formatProduct = (p) => {
+const formatProduct = (p, { summary = false, reviewStats = null } = {}) => {
   const obj = p.toObject ? p.toObject() : p;
-  const primaryImg =
-    Array.isArray(obj.images) && obj.images.length > 0 ? obj.images[0] : '';
+  const allImages = Array.isArray(obj.images) ? obj.images : [];
+  const primaryImg = allImages.length > 0 ? allImages[0] : '';
   const priceVal = Number(obj.price || 0);
   const discVal = Number(obj.discount || 0);
   const finalVal =
@@ -15,8 +18,9 @@ const formatProduct = (p) => {
       ? Number(obj.finalPrice)
       : Math.max(0, priceVal - (priceVal * discVal) / 100);
   const itemId = String(obj._id || obj.id || '');
+  const realStats = reviewStats ? resolveItemReviewStats(obj, reviewStats) : { rating: 0, reviews: 0 };
 
-  return {
+  const formatted = {
     ...obj,
     _id: itemId,
     id: itemId,
@@ -25,6 +29,7 @@ const formatProduct = (p) => {
     companyName: obj.companyName || obj.brand || 'Rhinco',
     image: primaryImg,
     featuredImage: primaryImg,
+    images: summary ? (primaryImg ? [primaryImg] : []) : allImages,
     price: finalVal,
     salesPrice: finalVal,
     regularPrice: priceVal,
@@ -32,15 +37,32 @@ const formatProduct = (p) => {
     oldPrice: priceVal,
     finalPrice: finalVal,
     discount: discVal,
+    gst: Number(obj.gst || 0),
+    igst: Number(obj.igst || 0),
+    rating: realStats.rating,
+    reviews: realStats.reviews,
     stockStatus: obj.stockQuantity > 0 ? 'In Stock' : 'Out of Stock',
   };
+
+  if (summary && typeof formatted.description === 'string' && formatted.description.length > 400) {
+    formatted.description = formatted.description.slice(0, 400);
+  }
+
+  return formatted;
 };
 
 // @desc    Get all products with filters, search, and sorting
 // @route   GET /api/products
 exports.getProducts = async (req, res) => {
   try {
-    const { category, search, minPrice, maxPrice, sort, bestSeller } = req.query;
+    const cacheKey = req.originalUrl || '/api/products';
+    const cached = getCached('products', cacheKey);
+    if (cached) {
+      res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
+      return res.json(cached);
+    }
+
+    const { category, search, minPrice, maxPrice, sort, bestSeller, limit, page, summary } = req.query;
     let query = {};
 
     if (category && category !== 'All Products' && category !== 'All') {
@@ -84,16 +106,56 @@ exports.getProducts = async (req, res) => {
       sortOption = { title: 1 };
     }
 
-    const products = await Product.find(query).sort(sortOption);
+    const isSummary = summary === 'true' || summary === '1';
+    let dbQuery = Product.find(query).sort(sortOption);
 
-    res.json({
+    if (isSummary) {
+      dbQuery = dbQuery.select({
+        title: 1,
+        code: 1,
+        category: 1,
+        companyName: 1,
+        brand: 1,
+        description: 1,
+        price: 1,
+        discount: 1,
+        finalPrice: 1,
+        gst: 1,
+        igst: 1,
+        stockQuantity: 1,
+        stockStatus: 1,
+        bestSeller: 1,
+        badge: 1,
+        rating: 1,
+        reviews: 1,
+        images: { $slice: 1 },
+        createdAt: 1,
+      });
+    }
+
+    const parsedLimit = Number(limit);
+    const parsedPage = Math.max(1, Number(page) || 1);
+    if (!isNaN(parsedLimit) && parsedLimit > 0) {
+      dbQuery = dbQuery.skip((parsedPage - 1) * parsedLimit).limit(parsedLimit);
+    }
+
+    const [products, reviewStats] = await Promise.all([
+      dbQuery.lean(),
+      getApprovedReviewStats(),
+    ]);
+
+    const payload = {
       success: true,
       count: products.length,
-      data: products.map(formatProduct),
-    });
+      data: products.map((p) => formatProduct(p, { summary: isSummary, reviewStats })),
+    };
+
+    setCached('products', cacheKey, payload, 60 * 1000);
+    res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
+    res.json(payload);
   } catch (error) {
     console.error('Error fetching products:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error);
   }
 };
 
@@ -102,31 +164,48 @@ exports.getProducts = async (req, res) => {
 exports.getProductById = async (req, res) => {
   try {
     const param = (req.params.id || '').trim();
+    const cacheKey = `single:${param}`;
+    const cached = getCached('products', cacheKey);
+    if (cached) {
+      res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
+      return res.json(cached);
+    }
+
     let product = null;
 
     if (param.match(/^[0-9a-fA-F]{24}$/)) {
-      product = await Product.findById(param);
+      product = await Product.findById(param).lean();
     }
 
     if (!product) {
-      const decoded = decodeURIComponent(param).replace(/-/g, ' ');
-      const regex = new RegExp(`^${decoded.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
-      product = await Product.findOne({
-        $or: [{ title: regex }, { code: regex }],
-      });
+      const decoded = decodeURIComponent(param).replace(/-/g, ' ').trim();
+      const words = decoded.split(/\s+/).filter(Boolean);
+      if (words.length > 0) {
+        const flexiblePattern = words
+          .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+          .join('[^a-zA-Z0-9]*');
+        const regex = new RegExp(`^${flexiblePattern}$`, 'i');
+        product = await Product.findOne({
+          $or: [{ title: regex }, { code: regex }],
+        }).lean();
+      }
     }
 
     if (!product) {
       return res.status(404).json({ success: false, message: 'Product not found' });
     }
 
-    res.json({
+    const reviewStats = await getApprovedReviewStats();
+    const payload = {
       success: true,
-      data: formatProduct(product),
-    });
+      data: formatProduct(product, { reviewStats }),
+    };
+    setCached('products', cacheKey, payload, 60 * 1000);
+    res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
+    res.json(payload);
   } catch (error) {
     console.error('Error fetching product by id:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error);
   }
 };
 
@@ -144,6 +223,8 @@ exports.createProduct = async (req, res) => {
       price,
       discount,
       finalPrice,
+      gst,
+      igst,
       stockQuantity,
       bestSeller,
       badge,
@@ -190,6 +271,8 @@ exports.createProduct = async (req, res) => {
     }
 
     const numDiscount = Number(discount) || 0;
+    const numGst = gst !== undefined && !isNaN(Number(gst)) ? Math.min(100, Math.max(0, Number(gst))) : 0;
+    const numIgst = igst !== undefined && !isNaN(Number(igst)) ? Math.min(100, Math.max(0, Number(igst))) : 0;
     const calcFinalPrice =
       finalPrice !== undefined && !isNaN(Number(finalPrice)) && Number(finalPrice) > 0
         ? Number(finalPrice)
@@ -219,14 +302,18 @@ exports.createProduct = async (req, res) => {
       price: numPrice,
       discount: numDiscount,
       finalPrice: calcFinalPrice,
+      gst: numGst,
+      igst: numIgst,
       stockQuantity: stockQuantity !== undefined ? Number(stockQuantity) : 1,
       stockStatus: Number(stockQuantity) > 0 ? 'In Stock' : 'Out of Stock',
       bestSeller: isBestSeller,
       badge: badge || (isBestSeller ? 'Best Seller' : ''),
-      rating: rating !== undefined ? Number(rating) : 4.8,
-      reviews: reviews !== undefined ? Number(reviews) : 12,
+      rating: rating !== undefined ? Number(rating) : 0,
+      reviews: reviews !== undefined ? Number(reviews) : 0,
       images: savedImages,
     });
+
+    invalidateCache('products');
 
     res.status(201).json({
       success: true,
@@ -235,7 +322,7 @@ exports.createProduct = async (req, res) => {
     });
   } catch (error) {
     console.error('Error creating product:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error);
   }
 };
 
@@ -258,6 +345,8 @@ exports.updateProduct = async (req, res) => {
       price,
       discount,
       finalPrice,
+      gst,
+      igst,
       stockQuantity,
       bestSeller,
       badge,
@@ -282,6 +371,14 @@ exports.updateProduct = async (req, res) => {
       const d = Number(discount);
       if (!isNaN(d) && d >= 0 && d <= 100) product.discount = d;
     }
+    if (gst !== undefined) {
+      const g = Number(gst);
+      if (!isNaN(g) && g >= 0 && g <= 100) product.gst = g;
+    }
+    if (igst !== undefined) {
+      const ig = Number(igst);
+      if (!isNaN(ig) && ig >= 0 && ig <= 100) product.igst = ig;
+    }
     if (finalPrice !== undefined && !isNaN(Number(finalPrice))) {
       product.finalPrice = Number(finalPrice);
     } else if (product.price !== undefined) {
@@ -292,7 +389,16 @@ exports.updateProduct = async (req, res) => {
       product.stockStatus = product.stockQuantity > 0 ? 'In Stock' : 'Out of Stock';
     }
     if (bestSeller !== undefined) {
-      product.bestSeller = bestSeller === true || bestSeller === 'true';
+      const nextBestSeller = bestSeller === true || bestSeller === 'true';
+      product.bestSeller = nextBestSeller;
+      // Sync default "Best Seller" badge when toggling from admin list/grid without overriding custom badges
+      if (badge === undefined) {
+        if (nextBestSeller && !product.badge) {
+          product.badge = 'Best Seller';
+        } else if (!nextBestSeller && product.badge === 'Best Seller') {
+          product.badge = '';
+        }
+      }
     }
     if (badge !== undefined) product.badge = badge;
     if (rating !== undefined) product.rating = Number(rating);
@@ -312,6 +418,8 @@ exports.updateProduct = async (req, res) => {
 
     const updated = await product.save();
 
+    invalidateCache('products');
+
     res.json({
       success: true,
       message: 'Product updated successfully',
@@ -319,7 +427,7 @@ exports.updateProduct = async (req, res) => {
     });
   } catch (error) {
     console.error('Error updating product:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error);
   }
 };
 
@@ -334,6 +442,8 @@ exports.deleteProduct = async (req, res) => {
 
     await Product.findByIdAndDelete(req.params.id);
 
+    invalidateCache('products');
+
     res.json({
       success: true,
       message: 'Product successfully deleted from database',
@@ -341,6 +451,6 @@ exports.deleteProduct = async (req, res) => {
     });
   } catch (error) {
     console.error('Error deleting product:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error);
   }
 };

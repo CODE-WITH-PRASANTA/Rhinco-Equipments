@@ -28,6 +28,14 @@ const orderItemSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    gst: {
+      type: Number,
+      default: 0,
+    },
+    igst: {
+      type: Number,
+      default: 0,
+    },
   },
   { _id: false }
 );
@@ -36,10 +44,10 @@ const deliveryAddressSchema = new mongoose.Schema(
   {
     name: { type: String, required: true },
     phone: { type: String, required: true },
-    village: { type: String, required: true },
-    district: { type: String, required: true },
-    state: { type: String, required: true },
-    pincode: { type: String, required: true },
+    village: { type: String, default: '' },
+    district: { type: String, default: '' },
+    state: { type: String, default: '' },
+    pincode: { type: String, default: '' },
     type: { type: String, default: 'Farm Delivery' },
   },
   { _id: false }
@@ -71,6 +79,16 @@ const orderSchema = new mongoose.Schema(
       type: String,
       enum: ['paid', 'pending', 'failed'],
       default: 'paid',
+    },
+    paymentFailureReason: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    paymentFailureCode: {
+      type: String,
+      default: '',
+      trim: true,
     },
     paymentMethod: {
       type: String,
@@ -159,6 +177,18 @@ const orderSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    gstAmount: {
+      type: Number,
+      default: 0,
+    },
+    igstAmount: {
+      type: Number,
+      default: 0,
+    },
+    taxAmount: {
+      type: Number,
+      default: 0,
+    },
     coupon: {
       type: String,
       default: '',
@@ -176,5 +206,19 @@ const orderSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+orderSchema.index(
+  { razorpayOrderId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { razorpayOrderId: { $type: 'string', $gt: '' } },
+    name: 'razorpayOrderId_unique_partial',
+  }
+);
+orderSchema.index({ createdAt: -1 });
+orderSchema.index({ paymentStatus: 1, createdAt: -1 });
+orderSchema.index({ paymentStatus: 1, updatedAt: -1 });
+orderSchema.index({ 'user.userId': 1 });
+orderSchema.index({ 'user.email': 1 });
 
 module.exports = mongoose.model('Order', orderSchema);

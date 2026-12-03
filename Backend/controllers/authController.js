@@ -1,10 +1,10 @@
 const crypto = require('crypto');
 const { OAuth2Client } = require('google-auth-library');
 const User = require('../models/User');
+const Order = require('../models/Order');
+const { sendControllerError } = require('../middleware/errorHandler');
 
-const GOOGLE_CLIENT_ID =
-  process.env.GOOGLE_CLIENT_ID ||
-  '1070313248799-q3r7khugifnf6rr69nh7uhpmucaeurq0.apps.googleusercontent.com';
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
 
 const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID);
 
@@ -43,9 +43,21 @@ exports.register = async (req, res) => {
     }
 
     const normalizedEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      return res.status(400).json({
+        success: false,
+        code: 'INVALID_EMAIL',
+        message: 'Please enter a valid email address',
+      });
+    }
     const existing = await User.findOne({ email: normalizedEmail });
     if (existing) {
-      return res.status(400).json({ success: false, message: 'An account with this email already exists' });
+      return res.status(409).json({
+        success: false,
+        code: 'DUPLICATE_ENTRY',
+        message: 'An account with this email already exists',
+        reason: 'Use Sign In instead, or register with a different email address.',
+      });
     }
 
     const hashedPassword = hashPassword(password);
@@ -68,7 +80,7 @@ exports.register = async (req, res) => {
     });
   } catch (error) {
     console.error('Error in register:', error);
-    res.status(500).json({ success: false, message: error.message || 'Server error creating account' });
+    return sendControllerError(res, error, 'Server error creating account');
   }
 };
 
@@ -119,7 +131,82 @@ exports.login = async (req, res) => {
     });
   } catch (error) {
     console.error('Error in login:', error);
-    res.status(500).json({ success: false, message: error.message || 'Server error logging in' });
+    return sendControllerError(res, error, 'Server error logging in');
+  }
+};
+
+// @desc    Verify admin credentials server-side (never exposes password)
+// @route   POST /api/auth/admin-login
+exports.adminLogin = async (req, res) => {
+  try {
+    const cleanId = String(req.body?.identifier || req.body?.email || req.body?.username || '')
+      .trim()
+      .toLowerCase();
+    const rawPassword = String(req.body?.password || '');
+
+    if (!cleanId || !rawPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please enter both username/email and password.',
+      });
+    }
+
+    const envUsername = process.env.ADMIN_USERNAME;
+    const envEmail = process.env.ADMIN_EMAIL;
+    const envPassword = process.env.ADMIN_PASSWORD;
+    const envRole = process.env.ADMIN_ROLE || 'Super Admin';
+
+    if (envUsername && envEmail && envPassword) {
+      const validEnvIds = [envUsername, envEmail]
+        .filter(Boolean)
+        .map((v) => String(v).trim().toLowerCase());
+
+      const inputDigest = crypto.createHash('sha256').update(rawPassword).digest();
+      const envDigest = crypto.createHash('sha256').update(String(envPassword)).digest();
+      const passwordMatches = crypto.timingSafeEqual(inputDigest, envDigest);
+
+      if (validEnvIds.includes(cleanId) && passwordMatches) {
+        return res.json({
+          success: true,
+          message: 'Admin authenticated successfully',
+          admin: {
+            username: envUsername,
+            email: envEmail,
+            role: envRole,
+          },
+        });
+      }
+    }
+
+    if (cleanId.includes('@')) {
+      const adminUser = await User.findOne({ email: cleanId, role: 'admin' });
+      if (adminUser && adminUser.status !== 'Blocked' && adminUser.password === hashPassword(rawPassword)) {
+        adminUser.lastLogin = new Date();
+        await adminUser.save();
+        return res.json({
+          success: true,
+          message: 'Admin authenticated successfully',
+          admin: formatUserResponse(adminUser),
+        });
+      }
+    }
+
+    if (!envUsername || !envEmail || !envPassword) {
+      return res.status(500).json({
+        success: false,
+        code: 'ADMIN_ENV_MISSING',
+        message: 'Admin credentials are not configured in Backend .env.',
+      });
+    }
+
+    return res.status(401).json({
+      success: false,
+      code: 'INVALID_ADMIN_CREDENTIALS',
+      message: 'Incorrect username/email or password.',
+    });
+  } catch (error) {
+    console.error('Error in adminLogin:', error);
+    return sendControllerError(res, error, 'Server error during admin authentication');
   }
 };
 
@@ -127,10 +214,10 @@ exports.login = async (req, res) => {
 // @route   POST /api/auth/google
 exports.googleAuth = async (req, res) => {
   try {
-    const { credential, userInfo } = req.body;
+    const { credential, accessToken } = req.body;
     let googleData = null;
 
-    // 1. Verify Google Credential (JWT token) if provided
+    // 1. Verify Google Credential (ID token) if provided
     if (credential) {
       try {
         const ticket = await googleClient.verifyIdToken({
@@ -149,14 +236,14 @@ exports.googleAuth = async (req, res) => {
         }
       } catch (verifyErr) {
         console.warn('Google verifyIdToken issue, trying tokeninfo endpoint:', verifyErr.message);
-        // Fallback: fetch directly from Google tokeninfo endpoint
         try {
           const resp = await fetch(
-            `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`
+            `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`,
+            { signal: AbortSignal.timeout(6000) }
           );
           if (resp.ok) {
             const data = await resp.json();
-            if (data && data.email) {
+            if (data && data.email && (!data.aud || data.aud === GOOGLE_CLIENT_ID)) {
               googleData = {
                 googleId: data.sub,
                 email: data.email,
@@ -172,21 +259,36 @@ exports.googleAuth = async (req, res) => {
       }
     }
 
-    // 2. Fallback to userInfo if token verification could not reach Google servers
-    if (!googleData && userInfo && userInfo.email) {
-      googleData = {
-        googleId: userInfo.googleId || userInfo.sub || '',
-        email: userInfo.email,
-        name: userInfo.name || 'Google User',
-        picture: userInfo.picture || userInfo.avatar || '',
-        emailVerified: true,
-      };
+    // 2. Verify OAuth accessToken directly with Google's userinfo endpoint (never trust unverified client userInfo)
+    if (!googleData && accessToken) {
+      try {
+        const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: `Bearer ${accessToken}` },
+          signal: AbortSignal.timeout(6000),
+        });
+        if (userInfoRes.ok) {
+          const data = await userInfoRes.json();
+          if (data && data.email) {
+            googleData = {
+              googleId: data.sub || '',
+              email: data.email,
+              name: data.name || 'Google User',
+              picture: data.picture || '',
+              emailVerified: Boolean(data.email_verified ?? true),
+            };
+          }
+        }
+      } catch (oauthErr) {
+        console.error('Google OAuth accessToken verification error:', oauthErr.message);
+      }
     }
 
     if (!googleData || !googleData.email) {
-      return res.status(400).json({
+      return res.status(401).json({
         success: false,
-        message: 'Could not verify Google account details. Please try again.',
+        code: 'UNVERIFIED_GOOGLE_AUTH',
+        message: 'Could not verify Google account credentials. Please try again.',
+        reason: 'Missing or invalid Google ID token / OAuth access token.',
       });
     }
 
@@ -230,10 +332,7 @@ exports.googleAuth = async (req, res) => {
     });
   } catch (error) {
     console.error('Google Auth Error:', error);
-    res.status(500).json({
-      success: false,
-      message: error.message || 'Error authenticating with Google.',
-    });
+    return sendControllerError(res, error, 'Error authenticating with Google.');
   }
 };
 
@@ -265,16 +364,84 @@ exports.getUsers = async (req, res) => {
       query.authProvider = authProvider;
     }
 
-    const users = await User.find(query).select('-password').sort({ createdAt: -1 });
+    const users = await User.find(query).select('-password').sort({ createdAt: -1 }).lean();
+
+    // Fetch all unpaid (failed or payment not completed) orders to link per customer
+    const unpaidOrders = await Order.find({
+      paymentStatus: { $in: ['failed', 'pending'] },
+    })
+      .sort({ updatedAt: -1 })
+      .lean();
+
+    const ordersByUserId = new Map();
+    const ordersByEmail = new Map();
+    const ordersByPhone = new Map();
+
+    const normalizePhone = (val = '') => String(val).replace(/\D/g, '').slice(-10);
+
+    unpaidOrders.forEach((ord) => {
+      const uid = String(ord.user?.userId || '').trim();
+      const mail = String(ord.user?.email || '').trim().toLowerCase();
+      const ph = normalizePhone(ord.user?.phone || ord.deliveryAddress?.phone || '');
+
+      if (uid) {
+        if (!ordersByUserId.has(uid)) ordersByUserId.set(uid, []);
+        ordersByUserId.get(uid).push(ord);
+      }
+      if (mail) {
+        if (!ordersByEmail.has(mail)) ordersByEmail.set(mail, []);
+        ordersByEmail.get(mail).push(ord);
+      }
+      if (ph && ph.length >= 8) {
+        if (!ordersByPhone.has(ph)) ordersByPhone.set(ph, []);
+        ordersByPhone.get(ph).push(ord);
+      }
+    });
+
+    const enrichedUsers = users.map((u) => {
+      const seenOrderIds = new Set();
+      const matched = [];
+      const addMatched = (list) => {
+        if (!list) return;
+        list.forEach((ord) => {
+          const key = String(ord._id);
+          if (!seenOrderIds.has(key)) {
+            seenOrderIds.add(key);
+            matched.push(ord);
+          }
+        });
+      };
+
+      addMatched(ordersByUserId.get(String(u._id)));
+      addMatched(ordersByEmail.get(String(u.email || '').trim().toLowerCase()));
+      const userPhone = normalizePhone(u.phone);
+      if (userPhone.length >= 8) {
+        addMatched(ordersByPhone.get(userPhone));
+      }
+
+      matched.sort((a, b) => new Date(b.updatedAt || b.createdAt) - new Date(a.updatedAt || a.createdAt));
+
+      const failedPaymentCount = matched.filter((o) => o.paymentStatus === 'failed').length;
+      const pendingPaymentCount = matched.filter((o) => o.paymentStatus === 'pending').length;
+      const unpaidTotalAmount = matched.reduce((sum, o) => sum + (Number(o.totalAmount) || 0), 0);
+
+      return {
+        ...u,
+        unpaidOrders: matched,
+        failedPaymentCount,
+        pendingPaymentCount,
+        unpaidTotalAmount,
+      };
+    });
 
     res.json({
       success: true,
-      count: users.length,
-      data: users,
+      count: enrichedUsers.length,
+      data: enrichedUsers,
     });
   } catch (error) {
     console.error('Error fetching users:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error, 'Could not fetch users');
   }
 };
 
@@ -303,7 +470,7 @@ exports.updateUser = async (req, res) => {
     });
   } catch (error) {
     console.error('Error updating user:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error, 'Could not update user');
   }
 };
 
@@ -324,6 +491,6 @@ exports.deleteUser = async (req, res) => {
     });
   } catch (error) {
     console.error('Error deleting user:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error, 'Could not delete user');
   }
 };

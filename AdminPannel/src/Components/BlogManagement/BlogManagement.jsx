@@ -30,6 +30,7 @@ import {
   fetchDynamicBlogs,
   fetchDynamicCategories,
 } from "./blogData";
+import { NO_IMAGE_PLACEHOLDER, AVATAR_PLACEHOLDER, notifyDashboardSync } from "../../utils/helpers";
 import "./BlogManagement.css";
 
 const ITEMS_PER_PAGE = 8;
@@ -186,6 +187,7 @@ const BlogManagement = () => {
         setBlogs((prev) =>
           prev.map((b) => ((b._id || b.id) === id ? { ...b, status: nextStatus } : b))
         );
+        notifyDashboardSync("blogs");
         showToast(`Article status updated to ${nextStatus}.`);
       }
     } catch (err) {
@@ -209,6 +211,7 @@ const BlogManagement = () => {
         setBlogs((prev) =>
           prev.map((b) => ((b._id || b.id) === id ? { ...b, featured: nextFeatured } : b))
         );
+        notifyDashboardSync("blogs");
         showToast("Featured status updated.");
       }
     } catch (err) {
@@ -230,6 +233,7 @@ const BlogManagement = () => {
         if (data.success) {
           setBlogs((prev) => prev.filter((b) => !selectedIds.includes(b._id || b.id)));
           setSelectedIds([]);
+          notifyDashboardSync("blogs");
           showToast(`Deleted ${selectedIds.length} article(s).`);
         }
       } catch (err) {
@@ -245,6 +249,7 @@ const BlogManagement = () => {
         const data = await res.json();
         if (data.success) {
           setBlogs((prev) => prev.filter((b) => (b._id || b.id) !== id));
+          notifyDashboardSync("blogs");
           showToast(`"${deleteTarget.title}" deleted.`);
         }
       } catch (err) {
@@ -271,6 +276,7 @@ const BlogManagement = () => {
           )
         );
         setSelectedIds([]);
+        notifyDashboardSync("blogs");
         showToast(`Updated status of ${selectedIds.length} post(s) to ${newStatus}.`);
       }
     } catch (err) {
@@ -570,7 +576,7 @@ const BlogManagement = () => {
                 {/* Card Media Banner */}
                 <div className="BlogManagement-cardImageWrapper">
                   <img
-                    src={blog.image || "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=600&q=80"}
+                    src={blog.image || NO_IMAGE_PLACEHOLDER}
                     alt={blog.title}
                     loading="lazy"
                   />
@@ -641,10 +647,7 @@ const BlogManagement = () => {
                   <div className="BlogManagement-cardAuthorRow">
                     <div className="BlogManagement-authorInfo">
                       <img
-                        src={
-                          blog.authorAvatar ||
-                          "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80"
-                        }
+                        src={blog.authorAvatar || AVATAR_PLACEHOLDER}
                         alt={blog.author || "Author"}
                       />
                       <div>
@@ -748,7 +751,7 @@ const BlogManagement = () => {
                       <td>
                         <div className="BlogManagement-tableArticle">
                           <img
-                            src={blog.image || "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=200&q=80"}
+                            src={blog.image || NO_IMAGE_PLACEHOLDER}
                             alt={blog.title}
                             className="BlogManagement-tableThumb"
                           />
@@ -779,10 +782,7 @@ const BlogManagement = () => {
                       <td>
                         <div className="BlogManagement-tableAuthor">
                           <img
-                            src={
-                              blog.authorAvatar ||
-                              "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=60&auto=format&fit=crop&q=80"
-                            }
+                            src={blog.authorAvatar || AVATAR_PLACEHOLDER}
                             alt=""
                           />
                           <span>{blog.author || "Admin User"}</span>

@@ -10,18 +10,14 @@ import {
   FiArrowRight,
   FiStar,
   FiShield,
-  FiZap,
 } from "react-icons/fi";
 import { FaUser } from "react-icons/fa";
 
 import "./Login.css";
 import brandLogo from "../../assets/logo.png";
-import { API_URL } from "../../utils/apiConfig";
 
+const API_URL = import.meta.env.VITE_API_URL;
 const AUTH_KEY = "isAdminAuthenticated";
-
-const DEMO_USER = "Admin";
-const DEMO_PASS = "12345";
 const BRAND_NAME = "Rhino's Equipment";
 
 const Login = () => {
@@ -30,12 +26,6 @@ const Login = () => {
     password: "",
     rememberMe: true,
   });
-
-  const [fetchedCreds, setFetchedCreds] = useState({
-    username: DEMO_USER,
-    password: DEMO_PASS,
-  });
-  const [isAutoFetched, setIsAutoFetched] = useState(false);
 
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -47,7 +37,6 @@ const Login = () => {
   const location = useLocation();
   const redirectTimer = useRef(null);
 
-  // Redirect back to the originally requested protected page, or "/" (Dashboard)
   const destination =
     location.state?.from?.pathname && location.state.from.pathname !== "/login"
       ? location.state.from.pathname
@@ -63,59 +52,8 @@ const Login = () => {
     }
   }, [navigate, destination]);
 
-  // Clear redirect timer on unmount
   useEffect(() => {
     return () => clearTimeout(redirectTimer.current);
-  }, []);
-
-  // AUTO-FETCH ADMIN CREDENTIALS on component mount
-  useEffect(() => {
-    let isMounted = true;
-
-    const fetchAdminCredentials = async () => {
-      try {
-        const res = await fetch(`${API_URL}/auth/admin-credentials`);
-        const data = await res.json();
-
-        if (isMounted && res.ok && data.success && data.data) {
-          const creds = data.data;
-          setFetchedCreds(creds);
-
-          // Auto-populate the form inputs
-          setFormData((prev) => ({
-            ...prev,
-            identifier: creds.username || creds.email || DEMO_USER,
-            password: creds.password || DEMO_PASS,
-          }));
-
-          setIsAutoFetched(true);
-        } else {
-          // Fallback default credentials
-          setFormData((prev) => ({
-            ...prev,
-            identifier: DEMO_USER,
-            password: DEMO_PASS,
-          }));
-          setIsAutoFetched(true);
-        }
-      } catch (err) {
-        console.warn("Could not auto-fetch credentials from backend, using defaults:", err);
-        if (isMounted) {
-          setFormData((prev) => ({
-            ...prev,
-            identifier: DEMO_USER,
-            password: DEMO_PASS,
-          }));
-          setIsAutoFetched(true);
-        }
-      }
-    };
-
-    fetchAdminCredentials();
-
-    return () => {
-      isMounted = false;
-    };
   }, []);
 
   const handleChange = (e) => {
@@ -133,46 +71,32 @@ const Login = () => {
   const doAuthenticate = async (identifier, password, rememberMe) => {
     if (isLoading || isSuccess) return;
 
+    const cleanId = (identifier || "").trim();
+    const cleanPass = password || "";
+    if (!cleanId || !cleanPass) {
+      setErrorMessage("Please enter your username/email and password.");
+      return;
+    }
+
     setIsLoading(true);
     setErrorMessage("");
     setInfoMessage("");
 
     try {
-      const cleanId = (identifier || "").trim().toLowerCase();
-      const cleanPass = password || "";
+      const res = await fetch(`${API_URL}/auth/admin-login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          identifier: cleanId,
+          password: cleanPass,
+        }),
+      });
+      const result = await res.json().catch(() => ({}));
 
-      const validUsers = [
-        DEMO_USER.toLowerCase(),
-        "admin@rhincoequipments.com",
-        (fetchedCreds.username || "").toLowerCase(),
-        (fetchedCreds.email || "").toLowerCase(),
-      ].filter(Boolean);
-
-      const validPass = fetchedCreds.password || DEMO_PASS;
-
-      // Check match against admin credentials or fallback
-      let isOk = validUsers.includes(cleanId) && (cleanPass === validPass || cleanPass === DEMO_PASS);
-
-      // If entered an email that didn't match default, try backend login API
-      if (!isOk && cleanId.includes("@")) {
-        try {
-          const res = await fetch(`${API_URL}/auth/login`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email: cleanId, password: cleanPass }),
-          });
-          const result = await res.json();
-          if (res.ok && result.success) {
-            isOk = true;
-          }
-        } catch {
-          // ignore network error
-        }
-      }
-
-      if (!isOk) {
-        setErrorMessage("Incorrect username or password. Please try again.");
-        setIsLoading(false);
+      if (!res.ok || !result.success) {
+        setErrorMessage(
+          result.message || "Incorrect username or password. Please try again."
+        );
         return;
       }
 
@@ -186,9 +110,9 @@ const Login = () => {
       setIsSuccess(true);
       redirectTimer.current = setTimeout(() => {
         navigate(destination, { replace: true });
-      }, 1200);
-    } catch (err) {
-      setErrorMessage("Something went wrong. Check your connection and try again.");
+      }, 900);
+    } catch {
+      setErrorMessage("Unable to connect to authentication server. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -197,20 +121,6 @@ const Login = () => {
   const handleSubmit = (e) => {
     e.preventDefault();
     doAuthenticate(formData.identifier, formData.password, formData.rememberMe);
-  };
-
-  const handleQuickSignIn = (e) => {
-    e.preventDefault();
-    const id = fetchedCreds.username || DEMO_USER;
-    const pass = fetchedCreds.password || DEMO_PASS;
-
-    setFormData((prev) => ({
-      ...prev,
-      identifier: id,
-      password: pass,
-    }));
-
-    doAuthenticate(id, pass, formData.rememberMe);
   };
 
   const handleForgot = (e) => {
@@ -251,7 +161,12 @@ const Login = () => {
                   src={brandLogo}
                   alt={`${BRAND_NAME} Logo`}
                   className="Login-logo-img"
-                  style={{ width: "100%", height: "100%", objectFit: "contain", borderRadius: "50%" }}
+                  style={{
+                    width: "100%",
+                    height: "100%",
+                    objectFit: "contain",
+                    borderRadius: "50%",
+                  }}
                 />
               </div>
               <div className="Login-logo-text-group">
@@ -293,60 +208,7 @@ const Login = () => {
 
           <div className="Login-form-header">
             <h2>Welcome back</h2>
-            <p>Sign in to manage equipment, products, and enquiries</p>
-          </div>
-
-          {/* AUTO-FETCHED CREDENTIALS CARD */}
-          <div className="Login-autofetch-card">
-            <div className="Login-autofetch-header">
-              <div className="Login-autofetch-status">
-                <span className="Login-autofetch-pulse-dot"></span>
-                <span className="Login-autofetch-badge-text">
-                  {isAutoFetched ? "Credentials Auto-Fetched" : "Fetching System Credentials..."}
-                </span>
-              </div>
-
-              <button
-                type="button"
-                className="Login-autofetch-quick-btn"
-                onClick={handleQuickSignIn}
-                disabled={isLoading || isSuccess}
-                title="1-Click Auto Fill & Sign In"
-              >
-                <FiZap size={13} />
-                <span>1-Click Sign In</span>
-              </button>
-            </div>
-
-            <div className="Login-autofetch-details">
-              <div
-                className="Login-autofetch-pill"
-                onClick={() =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    identifier: fetchedCreds.username || DEMO_USER,
-                  }))
-                }
-                title="Click to fill username"
-              >
-                <small>User:</small>
-                <strong>{fetchedCreds.username || DEMO_USER}</strong>
-              </div>
-
-              <div
-                className="Login-autofetch-pill"
-                onClick={() =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    password: fetchedCreds.password || DEMO_PASS,
-                  }))
-                }
-                title="Click to fill password"
-              >
-                <small>Pass:</small>
-                <strong>{fetchedCreds.password || DEMO_PASS}</strong>
-              </div>
-            </div>
+            <p>Sign in with your administrator credentials</p>
           </div>
 
           {errorMessage && (
@@ -361,7 +223,12 @@ const Login = () => {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="Login-form" noValidate={false}>
+          <form
+            onSubmit={handleSubmit}
+            className="Login-form"
+            autoComplete="off"
+            noValidate={false}
+          >
             <div className="Login-input-group">
               <FiMail className="Login-input-icon" size={18} />
               <input
@@ -371,7 +238,7 @@ const Login = () => {
                 aria-label="Username or email address"
                 value={formData.identifier}
                 onChange={handleChange}
-                autoComplete="username"
+                autoComplete="off"
                 disabled={isLoading}
                 required
               />
@@ -386,7 +253,7 @@ const Login = () => {
                 aria-label="Password"
                 value={formData.password}
                 onChange={handleChange}
-                autoComplete="current-password"
+                autoComplete="new-password"
                 disabled={isLoading}
                 required
               />

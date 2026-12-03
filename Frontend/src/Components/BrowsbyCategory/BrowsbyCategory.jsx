@@ -10,15 +10,16 @@ import {
 } from "lucide-react";
 
 import "./BrowsbyCategory.css";
-import { resolveImageUrl } from "../../utils/helpers";
+import { resolveImageUrl, NO_IMAGE_PLACEHOLDER } from "../../utils/helpers";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const API_URL = import.meta.env.VITE_API_URL;
+import { cachedFetchJson } from "../../utils/apiCache";
+
 const CATEGORIES_API = `${API_URL}/categories`;
-const PRODUCTS_API = `${API_URL}/products`;
+const PRODUCTS_API = `${API_URL}/products?summary=true`;
 const MACHINERY_API = `${API_URL}/machinery`;
 
-const FALLBACK_IMAGE =
-  "https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=500&q=80";
+const FALLBACK_IMAGE = NO_IMAGE_PLACEHOLDER;
 
 const toSlug = (text) =>
   (text || "")
@@ -57,9 +58,9 @@ const BrowsbyCategory = () => {
         setLoading(true);
 
         const [catRes, prodRes, machRes] = await Promise.all([
-          fetch(CATEGORIES_API).then((r) => r.json()).catch(() => ({ data: [] })),
-          fetch(PRODUCTS_API).then((r) => r.json()).catch(() => ({ data: [] })),
-          fetch(MACHINERY_API).then((r) => r.json()).catch(() => ({ data: [] })),
+          cachedFetchJson(CATEGORIES_API).catch(() => ({ data: [] })),
+          cachedFetchJson(PRODUCTS_API).catch(() => ({ data: [] })),
+          cachedFetchJson(MACHINERY_API).catch(() => ({ data: [] })),
         ]);
 
         if (!isMounted) return;

@@ -18,11 +18,14 @@ import ProductOrders from "./Components/ProductOrders/ProductOrders";
 import MachineryOrders from "./Components/MachineryOrders/MachineryOrders";
 import Login from "./Components/Login/Login";
 import ProtectedRoutes from "./Components/ProtectedRoutes/ProtectedRoutes";
+import ErrorBoundary from "./Components/ErrorBoundary/ErrorBoundary";
+import ErrorToastHost from "./Components/ErrorToastHost/ErrorToastHost";
 
 const App = () => {
   return (
-    <BrowserRouter>
-      <Routes>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <Routes>
         {/* Public Login Route (No Sidebar/Topbar) */}
         <Route path="/login" element={<Login />} />
 
@@ -62,7 +65,9 @@ const App = () => {
         {/* Catch-all unknown routes */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <ErrorToastHost />
     </BrowserRouter>
+  </ErrorBoundary>
   );
 };
 

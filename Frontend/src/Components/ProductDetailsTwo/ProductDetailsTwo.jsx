@@ -5,8 +5,10 @@ import "./ProductDetailsTwo.css";
 import { useCart, useWishlist } from "../../context/CartWishlistContext";
 import { resolveImageUrl, toProductSlug } from "../../utils/helpers";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
-const PRODUCTS_API = `${API_URL}/products`;
+const API_URL = import.meta.env.VITE_API_URL;
+import { cachedFetchJson } from "../../utils/apiCache";
+
+const PRODUCTS_API = `${API_URL}/products?summary=true`;
 
 const ProductDetailsTwo = () => {
   const { name: currentParam } = useParams();
@@ -23,9 +25,14 @@ const ProductDetailsTwo = () => {
     const fetchProducts = async () => {
       try {
         setLoading(true);
-        const res = await fetch(PRODUCTS_API);
-        const result = await res.json();
-        if (res.ok && result.success && Array.isArray(result.data)) {
+        const result = await cachedFetchJson(PRODUCTS_API, {
+          onRevalidate: (fresh) => {
+            if (isMounted && fresh?.success && Array.isArray(fresh.data)) {
+              setProducts(fresh.data);
+            }
+          },
+        });
+        if (result?.success && Array.isArray(result.data)) {
           if (isMounted) setProducts(result.data);
         }
       } catch (err) {
@@ -129,7 +136,9 @@ const ProductDetailsTwo = () => {
               const pId = product._id || product.id;
               const title = product.title || product.name || "Agricultural Equipment";
               const price = Number(product.finalPrice || product.price || 0);
-              const rating = Number(product.rating || 4.8);
+              const rating = Number(product.rating || 0);
+              const reviewCount = Number(product.reviews || 0);
+              const hasReviews = reviewCount > 0 && rating > 0;
               const imageSrc = resolveImageUrl(
                 product.image ||
                   (Array.isArray(product.images) && product.images[0]) ||
@@ -199,12 +208,12 @@ const ProductDetailsTwo = () => {
                           <Star
                             key={star}
                             size={13}
-                            fill={star <= Math.round(rating) ? "#f5b72e" : "none"}
-                            color="#f5b72e"
+                            fill={hasReviews && star <= Math.round(rating) ? "#f5b72e" : "none"}
+                            color={hasReviews && star <= Math.round(rating) ? "#f5b72e" : "#cbd5e1"}
                           />
                         ))}
                       </div>
-                      <span>({rating.toFixed(1)})</span>
+                      <span>({hasReviews ? `${rating.toFixed(1)} • ${reviewCount}` : "0"})</span>
                     </div>
 
                     <div className="ProductDetailsTwo-bottom">

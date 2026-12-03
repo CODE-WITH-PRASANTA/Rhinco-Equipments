@@ -1,0 +1,82 @@
+.Rhinco404-wrap {
+  min-height: 62vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 20px;
+  background: #f5f9f6;
+}
+
+.Rhinco404-card {
+  width: 100%;
+  max-width: 600px;
+  padding: 36px 32px;
+  border-radius: 16px;
+  border: 1px solid #d9e6dc;
+  background: #ffffff;
+  box-shadow: 0 14px 36px rgba(22, 58, 35, 0.06);
+  text-align: center;
+}
+
+.Rhinco404-code {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #eef7f0;
+  color: #1f6d3d;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+}
+
+.Rhinco404-card h1 {
+  margin: 16px 0 12px;
+  font-size: 26px;
+  font-weight: 800;
+  color: #152e1e;
+}
+
+.Rhinco404-detail,
+.Rhinco404-why {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #496050;
+}
+
+.Rhinco404-detail code {
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.Rhinco404-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.Rhinco404-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 42px;
+  padding: 0 18px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.Rhinco404-btn--primary {
+  color: #ffffff;
+  background: linear-gradient(135deg, #27834a 0%, #195e33 100%);
+}
+
+.Rhinco404-btn--secondary {
+  color: #1f3b28;
+  background: #f2f7f3;
+  border: 1px solid #d1e2d5;
+}

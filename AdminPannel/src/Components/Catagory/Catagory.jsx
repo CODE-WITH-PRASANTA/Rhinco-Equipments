@@ -13,7 +13,9 @@ import {
   FiCheckCircle,
 } from "react-icons/fi";
 import "./Catagory.css";
-import { API_URL, BACKEND_URL, resolveImageUrl } from "../../utils/apiConfig";
+import { resolveImageUrl, notifyDashboardSync } from "../../utils/helpers";
+
+const API_URL = import.meta.env.VITE_API_URL;
 
 const CATEGORIES_API = `${API_URL}/categories`;
 
@@ -180,6 +182,7 @@ const Catagory = () => {
 
       resetForm();
       await loadCategories();
+      notifyDashboardSync("categories");
       // Notify other parts of the admin panel (like Blog Posting category selector)
       window.dispatchEvent(new Event("blog_categories_updated"));
     } catch (err) {
@@ -231,6 +234,7 @@ const Catagory = () => {
       }
 
       await loadCategories();
+      notifyDashboardSync("categories");
       window.dispatchEvent(new Event("blog_categories_updated"));
     } catch (err) {
       console.error("Delete error:", err);

@@ -23,7 +23,8 @@ import "./OrderDetails.css";
 import { resolveImageUrl, toProductSlug } from "../../utils/helpers";
 import { downloadOrderInvoicePdf } from "../../utils/invoicePdfGenerator";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const API_URL = import.meta.env.VITE_API_URL;
+
 const HELPLINE_PHONE = "+91 98765 43210";
 const SUPPORT_EMAIL = "farmershelpline.in@gmail.com";
 
@@ -62,7 +63,9 @@ const OrderDetails = () => {
 
       if (userEmail) {
         try {
-          const res = await fetch(`${API_URL}/orders?userEmail=${encodeURIComponent(userEmail)}`);
+          const res = await fetch(
+            `${API_URL}/orders?paymentStatus=paid&email=${encodeURIComponent(userEmail)}`
+          );
           const data = await res.json();
           if (res.ok && data.success && Array.isArray(data.data)) {
             setOrdersCount(data.data.length);
@@ -119,19 +122,23 @@ const OrderDetails = () => {
           return;
         }
 
-        // 2. Fallback: Search in user's full orders list if direct lookup failed
+        // 2. Fallback: Search in user's own paid orders list if direct lookup failed
         const userEmail = currentUser?.email || "";
-        const allRes = await fetch(`${API_URL}/orders?userEmail=${encodeURIComponent(userEmail)}`);
-        const allData = await allRes.json();
-
-        if (allRes.ok && allData.success && Array.isArray(allData.data)) {
-          const match = allData.data.find(
-            (o) => o.orderId === orderId || o._id === orderId || o.id === orderId
+        if (userEmail) {
+          const allRes = await fetch(
+            `${API_URL}/orders?paymentStatus=paid&email=${encodeURIComponent(userEmail)}`
           );
-          if (match) {
-            setOrder(match);
-            setLoading(false);
-            return;
+          const allData = await allRes.json();
+
+          if (allRes.ok && allData.success && Array.isArray(allData.data)) {
+            const match = allData.data.find(
+              (o) => o.orderId === orderId || o._id === orderId || o.id === orderId
+            );
+            if (match) {
+              setOrder(match);
+              setLoading(false);
+              return;
+            }
           }
         }
 
@@ -671,13 +678,17 @@ const OrderDetails = () => {
                             )}
 
                             <div className="OrderDetailsSummaryRow">
-                              <span>Farm Delivery / Freight</span>
-                              <strong className="text-green">FREE</strong>
+                              <span>GST</span>
+                              <strong>
+                                ₹{Number(order.gstAmount || 0).toLocaleString("en-IN")}
+                              </strong>
                             </div>
 
                             <div className="OrderDetailsSummaryRow">
-                              <span>Estimated Taxes (GST)</span>
-                              <span style={{ fontSize: "12px", color: "#64748b" }}>Included</span>
+                              <span>IGST</span>
+                              <strong>
+                                ₹{Number(order.igstAmount || 0).toLocaleString("en-IN")}
+                              </strong>
                             </div>
 
                             <div className="OrderDetailsSummaryDivider" />

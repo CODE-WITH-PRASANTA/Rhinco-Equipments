@@ -20,7 +20,9 @@ import {
   fetchDynamicCategories,
 } from "../BlogManagement/blogData";
 import "./BlogPosting.css";
-import { API_URL, BACKEND_URL, resolveImageUrl } from "../../utils/apiConfig";
+import { resolveImageUrl, notifyDashboardSync } from "../../utils/helpers";
+
+const API_URL = import.meta.env.VITE_API_URL;
 
 const uploadImage = async (file) => {
   const formData = new FormData();
@@ -316,6 +318,7 @@ const BlogPosting = () => {
           ? "Article updated successfully in database!"
           : "Article saved to database successfully!"
       );
+      notifyDashboardSync("blogs");
 
       setTimeout(() => {
         navigate("/blog");
@@ -478,10 +481,7 @@ const BlogPosting = () => {
 
             <div className="BlogPosting-editorWrapper">
               <Editor
-                apiKey={
-                  import.meta.env.VITE_TINYMCE_API_KEY ||
-                  "8hswbe7bfeeneui9eb9gjgsym8ku30nx5gwre9808ajdzniu"
-                }
+                apiKey={import.meta.env.VITE_TINYMCE_API_KEY}
                 value={form.content}
                 onEditorChange={(content) => {
                   setForm((prev) => ({ ...prev, content }));
@@ -794,7 +794,7 @@ const BlogPosting = () => {
               <input
                 type="url"
                 className="BlogPosting-input"
-                placeholder="https://images.unsplash.com/..."
+                placeholder="https://example.com/article-cover.jpg"
                 value={form.image}
                 onChange={(e) => setForm((prev) => ({ ...prev, image: e.target.value }))}
               />

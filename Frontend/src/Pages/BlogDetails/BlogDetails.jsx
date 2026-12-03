@@ -2,8 +2,8 @@ import React, { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import BlogDetailsBreadcrumb from "../../Components/BlogDetailsBreadcrumb/BlogDetailsBreadcrumb";
 import BlogDetailsMain from "../../Components/BlogDetailsMain/BlogDetailsMain";
+const API_URL = import.meta.env.VITE_API_URL;
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 const BLOGS_API = `${API_URL}/blogs`;
 
 const BlogDetails = () => {

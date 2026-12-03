@@ -1,14 +1,9 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams, useNavigate } from "react-router-dom";
 import {
   ShoppingCart,
   Zap,
   Heart,
-  Truck,
-  RotateCcw,
-  ShieldCheck,
-  CreditCard,
-  CheckCircle2,
   Star,
   Layers,
   FileText,
@@ -16,12 +11,19 @@ import {
   Sparkles,
   ChevronRight,
   PackageCheck,
+  Tag,
+  ShieldCheck,
+  Award,
+  MapPin,
+  Percent,
 } from "lucide-react";
 import "./ProductDetailsOne.css";
 import drillImage from "../../assets/machine.jpg";
 import { useCart, useWishlist } from "../../context/CartWishlistContext";
 import { resolveImageUrl, toProductSlug } from "../../utils/helpers";
-import { API_URL } from "../../utils/apiConfig";
+
+const API_URL = import.meta.env.VITE_API_URL;
+import { cachedFetchJson, invalidateApiCache } from "../../utils/apiCache";
 
 const PRODUCTS_API = `${API_URL}/products`;
 const REVIEWS_API = `${API_URL}/reviews`;
@@ -50,6 +52,7 @@ const ProductDetailsOne = () => {
   const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
   const [justAdded, setJustAdded] = useState(false);
+  const addedTimerRef = useRef(null);
   const [activeTab, setActiveTab] = useState("overview");
 
   // Reviews state
@@ -67,62 +70,77 @@ const ProductDetailsOne = () => {
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [reviewSuccessMessage, setReviewSuccessMessage] = useState("");
 
-  // Fetch real product from database
+  // Fetch real product from database (single-item fast path with cached list fallback)
   useEffect(() => {
+    let isMounted = true;
     const fetchProduct = async () => {
       setLoading(true);
       try {
-        const res = await fetch(PRODUCTS_API);
-        const result = await res.json();
-        if (res.ok && result.success && Array.isArray(result.data)) {
-          const rawTarget = paramName || queryName || "";
-          const targetSlug = toProductSlug(rawTarget);
-          let targetDecoded = "";
+        const lookupTarget = (idParam || paramName || queryName || "").trim();
+        let found = null;
+
+        if (lookupTarget) {
           try {
-            targetDecoded = decodeURIComponent(rawTarget).trim().toLowerCase();
-          } catch (e) {
-            targetDecoded = rawTarget.trim().toLowerCase();
-          }
-
-          const found = result.data.find((item) => {
-            const pId = String(item._id || item.id || "");
-            const title = String(item.title || item.name || "");
-            const itemSlug = toProductSlug(title);
-
-            if (idParam && pId === idParam) return true;
-            if (targetSlug && itemSlug === targetSlug) return true;
-            if (targetDecoded) {
-              const lowerTitle = title.toLowerCase();
-              if (lowerTitle === targetDecoded) return true;
-              if (lowerTitle.includes(targetDecoded) || targetDecoded.includes(lowerTitle)) return true;
+            const singleRes = await cachedFetchJson(
+              `${PRODUCTS_API}/${encodeURIComponent(lookupTarget)}`
+            );
+            if (singleRes?.success && singleRes.data) {
+              found = singleRes.data;
             }
-            return false;
-          });
-
-          if (found) {
-            setProduct(found);
-            const primary =
-              found.image ||
-              (Array.isArray(found.images) && found.images[0]) ||
-              drillImage;
-            setActiveImage(primary);
-          } else if (result.data.length > 0) {
-            setProduct(result.data[0]);
-            const primary =
-              result.data[0].image ||
-              (Array.isArray(result.data[0].images) && result.data[0].images[0]) ||
-              drillImage;
-            setActiveImage(primary);
+          } catch (_) {
+            // Fall back to cached product list search below
           }
+        }
+
+        if (!found) {
+          const result = await cachedFetchJson(PRODUCTS_API);
+          if (result?.success && Array.isArray(result.data)) {
+            const rawTarget = paramName || queryName || "";
+            const targetSlug = toProductSlug(rawTarget);
+            let targetDecoded = "";
+            try {
+              targetDecoded = decodeURIComponent(rawTarget).trim().toLowerCase();
+            } catch (e) {
+              targetDecoded = rawTarget.trim().toLowerCase();
+            }
+
+            found =
+              result.data.find((item) => {
+                const pId = String(item._id || item.id || "");
+                const title = String(item.title || item.name || "");
+                const itemSlug = toProductSlug(title);
+
+                if (idParam && pId === idParam) return true;
+                if (targetSlug && itemSlug === targetSlug) return true;
+                if (targetDecoded) {
+                  const lowerTitle = title.toLowerCase();
+                  if (lowerTitle === targetDecoded) return true;
+                  if (lowerTitle.includes(targetDecoded) || targetDecoded.includes(lowerTitle)) return true;
+                }
+                return false;
+              }) || result.data[0] || null;
+          }
+        }
+
+        if (isMounted && found) {
+          setProduct(found);
+          const primary =
+            found.image ||
+            (Array.isArray(found.images) && found.images[0]) ||
+            drillImage;
+          setActiveImage(primary);
         }
       } catch (err) {
         console.error("Could not fetch product details:", err);
       } finally {
-        setLoading(false);
+        if (isMounted) setLoading(false);
       }
     };
 
     fetchProduct();
+    return () => {
+      isMounted = false;
+    };
   }, [paramName, idParam, queryName]);
 
   // Fetch approved customer reviews for this product
@@ -205,6 +223,7 @@ const ProductDetailsOne = () => {
         if (data.data) {
           setReviews((prev) => [data.data, ...prev]);
         }
+        invalidateApiCache("/products");
       } else {
         alert(data.message || "Failed to submit review. Please try again.");
       }
@@ -219,11 +238,18 @@ const ProductDetailsOne = () => {
   const increaseQuantity = () => setQuantity((prev) => Math.min(prev + 1, 99));
   const decreaseQuantity = () => setQuantity((prev) => Math.max(prev - 1, 1));
 
+  useEffect(() => {
+    return () => {
+      if (addedTimerRef.current) clearTimeout(addedTimerRef.current);
+    };
+  }, []);
+
   const handleAddToCart = () => {
     if (!product) return;
     addToCart(product, quantity);
     setJustAdded(true);
-    setTimeout(() => setJustAdded(false), 3000);
+    if (addedTimerRef.current) clearTimeout(addedTimerRef.current);
+    addedTimerRef.current = setTimeout(() => setJustAdded(false), 5000);
   };
 
   const handleBuyNow = () => {
@@ -275,7 +301,8 @@ const ProductDetailsOne = () => {
       ? product.images
       : [product.image || drillImage];
 
-  const inWishlist = isInWishlist(product._id || product.id);
+  const productId = product._id || product.id || "";
+  const inWishlist = isInWishlist(productId);
 
   const realReviewsCount = reviews.length;
   const realAvgRating =
@@ -349,38 +376,6 @@ const ProductDetailsOne = () => {
                 })}
               </div>
             )}
-
-            {/* TRUST HIGHLIGHTS BAR */}
-            <div className="ProductDetailsOne-trustBar">
-              <div className="ProductDetailsOne-trustItem">
-                <Truck size={18} />
-                <div>
-                  <strong>Free Farm Delivery</strong>
-                  <span>Direct to your field/store</span>
-                </div>
-              </div>
-              <div className="ProductDetailsOne-trustItem">
-                <ShieldCheck size={18} />
-                <div>
-                  <strong>1-Year Warranty</strong>
-                  <span>100% Genuine OEM Part</span>
-                </div>
-              </div>
-              <div className="ProductDetailsOne-trustItem">
-                <RotateCcw size={18} />
-                <div>
-                  <strong>7-Day Replacement</strong>
-                  <span>Hassle-free return policy</span>
-                </div>
-              </div>
-              <div className="ProductDetailsOne-trustItem">
-                <CreditCard size={18} />
-                <div>
-                  <strong>Cash on Delivery</strong>
-                  <span>Pay upon field arrival</span>
-                </div>
-              </div>
-            </div>
           </div>
 
           {/* RIGHT: PRODUCT INFO & PURCHASE */}
@@ -416,37 +411,116 @@ const ProductDetailsOne = () => {
                 {realAvgRating ? `${realAvgRating} / 5.0` : "No ratings yet"}
               </span>
               <span className="ProductDetailsOne-ratingDot">•</span>
-              <button
-                type="button"
-                className="ProductDetailsOne-ratingCountLink"
-                onClick={() => setActiveTab("reviews")}
-              >
+              <span className="ProductDetailsOne-ratingCountText">
                 {realReviewsCount > 0
                   ? `${realReviewsCount} Verified ${realReviewsCount === 1 ? "Review" : "Reviews"}`
-                  : "0 Reviews (Write a Review)"}
-              </button>
+                  : "0 Reviews"}
+              </span>
             </div>
 
-            {/* PRICE CARD */}
+            {/* PRICE & AVAILABILITY CARD */}
             <div className="ProductDetailsOne-priceCard">
-              <div className="ProductDetailsOne-priceNumbers">
-                <span className="ProductDetailsOne-currentPrice">{formatPrice(salesPrice)}</span>
-                {regularPrice > salesPrice && (
-                  <del className="ProductDetailsOne-oldPrice">{formatPrice(regularPrice)}</del>
+              <div className="ProductDetailsOne-priceMainRow">
+                <div className="ProductDetailsOne-priceNumbers">
+                  <span className="ProductDetailsOne-currentPrice">{formatPrice(salesPrice)}</span>
+                  {regularPrice > salesPrice && (
+                    <del className="ProductDetailsOne-oldPrice">{formatPrice(regularPrice)}</del>
+                  )}
+                  {discountPct > 0 && (
+                    <span className="ProductDetailsOne-discountBadge">{discountPct}% OFF</span>
+                  )}
+                </div>
+
+                <div
+                  className={`ProductDetailsOne-stockBadge ${
+                    product.stockQuantity === 0 ? "out" : ""
+                  }`}
+                >
+                  <span className="stock-dot" />
+                  <span>
+                    {product.stockQuantity === 0
+                      ? "Out of Stock"
+                      : "In Stock • Ready for Dispatch"}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* PRODUCT SPECIFICATIONS SHOWCASE (ABOVE ACTION CONTROLS) */}
+            <div className="ProductDetailsOne-specPanel">
+              <div className="ProductDetailsOne-specPanelHeader">
+                <div className="ProductDetailsOne-specPanelTitle">
+                  <FileText size={15} />
+                  <span>Key Specifications</span>
+                </div>
+                <span className="ProductDetailsOne-specPanelBadge">OEM Verified</span>
+              </div>
+              <div className="ProductDetailsOne-specPanelList">
+                {product.code && (
+                  <div className="ProductDetailsOne-specItem">
+                    <span className="spec-item-icon"><Tag size={14} /></span>
+                    <div className="spec-item-text">
+                      <span className="spec-item-label">Model / SKU</span>
+                      <strong className="spec-item-val">{product.code}</strong>
+                    </div>
+                  </div>
                 )}
-                {discountPct > 0 && (
-                  <span className="ProductDetailsOne-discountBadge">{discountPct}% OFF</span>
+                <div className="ProductDetailsOne-specItem">
+                  <span className="spec-item-icon"><Award size={14} /></span>
+                  <div className="spec-item-text">
+                    <span className="spec-item-label">Brand / Manufacturer</span>
+                    <strong className="spec-item-val">{brandName}</strong>
+                  </div>
+                </div>
+                <div className="ProductDetailsOne-specItem">
+                  <span className="spec-item-icon"><Layers size={14} /></span>
+                  <div className="spec-item-text">
+                    <span className="spec-item-label">Category</span>
+                    <strong className="spec-item-val">{categoryName}</strong>
+                  </div>
+                </div>
+                <div className="ProductDetailsOne-specItem">
+                  <span className="spec-item-icon"><PackageCheck size={14} /></span>
+                  <div className="spec-item-text">
+                    <span className="spec-item-label">Availability</span>
+                    <strong className="spec-item-val">
+                      {product.stockQuantity !== undefined
+                        ? `${product.stockQuantity} Units In Stock`
+                        : "Ready for Dispatch"}
+                    </strong>
+                  </div>
+                </div>
+                <div className="ProductDetailsOne-specItem">
+                  <span className="spec-item-icon"><ShieldCheck size={14} /></span>
+                  <div className="spec-item-text">
+                    <span className="spec-item-label">Warranty</span>
+                    <strong className="spec-item-val">1 Year Manufacturer Warranty</strong>
+                  </div>
+                </div>
+                <div className="ProductDetailsOne-specItem">
+                  <span className="spec-item-icon"><MapPin size={14} /></span>
+                  <div className="spec-item-text">
+                    <span className="spec-item-label">Country of Origin</span>
+                    <strong className="spec-item-val">India</strong>
+                  </div>
+                </div>
+                {(Number(product.gst) > 0 || Number(product.igst) > 0) && (
+                  <div className="ProductDetailsOne-specItem">
+                    <span className="spec-item-icon"><Percent size={14} /></span>
+                    <div className="spec-item-text">
+                      <span className="spec-item-label">Tax (GST / IGST)</span>
+                      <strong className="spec-item-val">
+                        {[
+                          Number(product.gst) > 0 ? `GST ${product.gst}%` : null,
+                          Number(product.igst) > 0 ? `IGST ${product.igst}%` : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" • ")}
+                      </strong>
+                    </div>
+                  </div>
                 )}
               </div>
-              <p className="ProductDetailsOne-taxNote">
-                Inclusive of all taxes & GST • Free Farm Shipping Across India
-              </p>
-            </div>
-
-            {/* STOCK STATUS */}
-            <div className="ProductDetailsOne-stockBadge">
-              <span className="stock-dot" />
-              <span>In Stock • Ready for Immediate Farm Dispatch</span>
             </div>
 
             {/* ACTION CONTROLS */}
@@ -490,11 +564,19 @@ const ProductDetailsOne = () => {
               </button>
             </div>
 
-            {/* TOAST FEEDBACK */}
+            {/* TEMPORARY CART FEEDBACK (AUTO-HIDES AFTER 5s) */}
             {justAdded && (
               <div className="ProductDetailsOne-toastAlert">
-                <span>✓ Successfully added {quantity} unit(s) of "{productName}" to your cart.</span>
-                <Link to="/cart">View Cart & Checkout →</Link>
+                <span>
+                  ✓ Added {quantity} unit(s) of "{productName}" to your cart.
+                </span>
+                <button
+                  type="button"
+                  className="ProductDetailsOne-viewCartBtn"
+                  onClick={() => navigate("/cart")}
+                >
+                  View Cart & Checkout →
+                </button>
               </div>
             )}
           </div>
@@ -510,14 +592,6 @@ const ProductDetailsOne = () => {
             >
               <Layers size={18} />
               <span>Overview & Description</span>
-            </button>
-            <button
-              type="button"
-              className={`ProductDetailsOne-tabBtn ${activeTab === "specifications" ? "active" : ""}`}
-              onClick={() => setActiveTab("specifications")}
-            >
-              <FileText size={18} />
-              <span>Specifications</span>
             </button>
             <button
               type="button"
@@ -541,71 +615,9 @@ const ProductDetailsOne = () => {
                   />
                 ) : (
                   <p className="ProductDetailsOne-defaultDesc">
-                    Engineered to the highest agricultural engineering standards, this implement delivers
-                    exceptional durability, optimal soil treatment efficiency, and reduced tractor fuel consumption.
+                    No additional description provided for this product.
                   </p>
                 )}
-
-                <div className="ProductDetailsOne-highlightsGrid">
-                  <div className="ProductDetailsOne-highlightCard">
-                    <CheckCircle2 size={20} className="hl-icon" />
-                    <div>
-                      <h4>Industrial Grade Steel</h4>
-                      <p>Built with heat-treated high tensile steel for resistance against rocky soil and heavy wear.</p>
-                    </div>
-                  </div>
-                  <div className="ProductDetailsOne-highlightCard">
-                    <CheckCircle2 size={20} className="hl-icon" />
-                    <div>
-                      <h4>Tractor Universal Hitch</h4>
-                      <p>Compatible with Category 1 & Category 2 tractor three-point hitches across all major brands.</p>
-                    </div>
-                  </div>
-                  <div className="ProductDetailsOne-highlightCard">
-                    <CheckCircle2 size={20} className="hl-icon" />
-                    <div>
-                      <h4>Rhinco Quality Certified</h4>
-                      <p>Field tested across multiple soil conditions for reliable operation season after season.</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* SPECIFICATIONS TAB */}
-            {activeTab === "specifications" && (
-              <div className="ProductDetailsOne-tabContent">
-                <h3 className="ProductDetailsOne-tabHeading">Technical Specifications</h3>
-                <div className="ProductDetailsOne-specsTable">
-                  <div className="spec-row">
-                    <span className="spec-key">Product Name</span>
-                    <span className="spec-val">{productName}</span>
-                  </div>
-                  <div className="spec-row">
-                    <span className="spec-key">Brand / Manufacturer</span>
-                    <span className="spec-val">{brandName}</span>
-                  </div>
-                  <div className="spec-row">
-                    <span className="spec-key">Category</span>
-                    <span className="spec-val">{categoryName}</span>
-                  </div>
-                  <div className="spec-row">
-                    <span className="spec-key">Availability</span>
-                    <span className="spec-val">
-                      {product.stockQuantity !== undefined
-                        ? `${product.stockQuantity} Units In Stock`
-                        : "Ready for Dispatch"}
-                    </span>
-                  </div>
-                  <div className="spec-row">
-                    <span className="spec-key">Warranty</span>
-                    <span className="spec-val">1 Year Official Manufacturer Warranty</span>
-                  </div>
-                  <div className="spec-row">
-                    <span className="spec-key">Country of Origin</span>
-                    <span className="spec-val">India</span>
-                  </div>
-                </div>
               </div>
             )}
 

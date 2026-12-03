@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Address = require('../models/Address');
+const { sendControllerError } = require('../middleware/errorHandler');
 
 // Helper to format address for frontend compatibility
 const formatAddress = (addr) => {
@@ -36,7 +37,7 @@ exports.getAddresses = async (req, res) => {
     });
   } catch (error) {
     console.error('Error fetching addresses:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error);
   }
 };
 
@@ -119,7 +120,7 @@ exports.createAddress = async (req, res) => {
     });
   } catch (error) {
     console.error('Error creating address:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error);
   }
 };
 
@@ -173,7 +174,7 @@ exports.updateAddress = async (req, res) => {
     });
   } catch (error) {
     console.error('Error updating address:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error);
   }
 };
 
@@ -213,7 +214,7 @@ exports.deleteAddress = async (req, res) => {
     });
   } catch (error) {
     console.error('Error deleting address:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error);
   }
 };
 
@@ -249,6 +250,6 @@ exports.setDefaultAddress = async (req, res) => {
     });
   } catch (error) {
     console.error('Error setting default address:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error);
   }
 };

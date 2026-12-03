@@ -14,7 +14,9 @@ import {
   ArrowRight,
 } from "lucide-react";
 import "./MachineryEnquiryModal.css";
-import { API_URL, resolveImageUrl } from "../../utils/helpers";
+import { resolveImageUrl } from "../../utils/helpers";
+
+const API_URL = import.meta.env.VITE_API_URL;
 
 const HELPLINE_PHONE = "+91 98765 43210";
 const HELPLINE_TEL = "+919876543210";

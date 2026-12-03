@@ -1,5 +1,7 @@
 const MachineryOrder = require('../models/MachineryOrder');
 const Enquiry = require('../models/Enquiry');
+const { sendControllerError } = require('../middleware/errorHandler');
+const { buildCreatedAtFilter } = require('../utils/dateRangeFilter');
 
 // @desc    Create new machinery order / dealer enquiry
 // @route   POST /api/machinery-orders
@@ -120,7 +122,7 @@ exports.createMachineryOrder = async (req, res) => {
     });
   } catch (error) {
     console.error('Error creating machinery order:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error);
   }
 };
 
@@ -129,27 +131,36 @@ exports.createMachineryOrder = async (req, res) => {
 exports.getMachineryOrders = async (req, res) => {
   try {
     const { status, search, sort } = req.query;
-    let query = {};
+    const andClauses = [];
 
     if (status && status !== 'All Status' && status !== 'All') {
-      query.status = status;
+      andClauses.push({ status });
     }
 
     if (search && search.trim()) {
       const s = search.trim();
-      query.$or = [
-        { name: { $regex: s, $options: 'i' } },
-        { phone: { $regex: s, $options: 'i' } },
-        { email: { $regex: s, $options: 'i' } },
-        { machineName: { $regex: s, $options: 'i' } },
-        { brand: { $regex: s, $options: 'i' } },
-        { location: { $regex: s, $options: 'i' } },
-        { district: { $regex: s, $options: 'i' } },
-        { intent: { $regex: s, $options: 'i' } },
-        { message: { $regex: s, $options: 'i' } },
-        { orderId: { $regex: s, $options: 'i' } },
-      ];
+      andClauses.push({
+        $or: [
+          { name: { $regex: s, $options: 'i' } },
+          { phone: { $regex: s, $options: 'i' } },
+          { email: { $regex: s, $options: 'i' } },
+          { machineName: { $regex: s, $options: 'i' } },
+          { brand: { $regex: s, $options: 'i' } },
+          { location: { $regex: s, $options: 'i' } },
+          { district: { $regex: s, $options: 'i' } },
+          { intent: { $regex: s, $options: 'i' } },
+          { message: { $regex: s, $options: 'i' } },
+          { orderId: { $regex: s, $options: 'i' } },
+        ],
+      });
     }
+
+    const dateFilter = buildCreatedAtFilter(req.query);
+    if (dateFilter) {
+      andClauses.push(dateFilter);
+    }
+
+    const query = andClauses.length > 0 ? { $and: andClauses } : {};
 
     let sortOption = { createdAt: -1 };
     if (sort === 'oldest') {
@@ -167,7 +178,7 @@ exports.getMachineryOrders = async (req, res) => {
     });
   } catch (error) {
     console.error('Error fetching machinery orders:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error);
   }
 };
 
@@ -182,7 +193,7 @@ exports.getMachineryOrderById = async (req, res) => {
     res.json({ success: true, data: order });
   } catch (error) {
     console.error('Error fetching machinery order by id:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error);
   }
 };
 
@@ -213,7 +224,7 @@ exports.updateMachineryOrder = async (req, res) => {
     });
   } catch (error) {
     console.error('Error updating machinery order:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error);
   }
 };
 
@@ -231,6 +242,6 @@ exports.deleteMachineryOrder = async (req, res) => {
     });
   } catch (error) {
     console.error('Error deleting machinery order:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error);
   }
 };

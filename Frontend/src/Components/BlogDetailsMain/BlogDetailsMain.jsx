@@ -17,14 +17,14 @@ import {
   Sparkles,
 } from "lucide-react";
 import "./BlogDetailsMain.css";
-import { resolveImageUrl } from "../../utils/helpers";
+import { resolveImageUrl, NO_IMAGE_PLACEHOLDER } from "../../utils/helpers";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const API_URL = import.meta.env.VITE_API_URL;
+
 const BLOGS_API = `${API_URL}/blogs`;
 const BLOG_CATEGORIES_API = `${API_URL}/blog-categories`;
 
-const fallbackHero =
-  "https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=1400&q=90";
+const fallbackHero = NO_IMAGE_PLACEHOLDER;
 
 const BlogDetailsMain = ({
   article: propArticle = null,
@@ -50,7 +50,7 @@ const BlogDetailsMain = ({
   useEffect(() => {
     if (propArticle) {
       setArticle(propArticle);
-      setLikes(propArticle.views ? Math.floor(propArticle.views / 20) + 12 : 18);
+      setLikes(Number(propArticle.likes ?? propArticle.views ?? 0));
     }
   }, [propArticle]);
 

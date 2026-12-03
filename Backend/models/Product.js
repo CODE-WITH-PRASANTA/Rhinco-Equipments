@@ -45,6 +45,18 @@ const productSchema = new mongoose.Schema(
       type: Number,
       min: [0, 'Final price cannot be negative'],
     },
+    gst: {
+      type: Number,
+      default: 0,
+      min: [0, 'GST cannot be negative'],
+      max: [100, 'GST cannot exceed 100%'],
+    },
+    igst: {
+      type: Number,
+      default: 0,
+      min: [0, 'IGST cannot be negative'],
+      max: [100, 'IGST cannot exceed 100%'],
+    },
     stockQuantity: {
       type: Number,
       default: 1,
@@ -65,11 +77,11 @@ const productSchema = new mongoose.Schema(
     },
     rating: {
       type: Number,
-      default: 4.8,
+      default: 0,
     },
     reviews: {
       type: Number,
-      default: 12,
+      default: 0,
     },
     images: {
       type: [String],
@@ -118,5 +130,12 @@ productSchema.pre('save', function () {
     this.stockStatus = Number(this.stockQuantity) > 0 ? 'In Stock' : 'Out of Stock';
   }
 });
+
+// Indexes for fast sorting and filtering on deployed databases
+productSchema.index({ createdAt: -1 });
+productSchema.index({ category: 1, createdAt: -1 });
+productSchema.index({ finalPrice: 1 });
+productSchema.index({ bestSeller: 1, createdAt: -1 });
+productSchema.index({ title: 1 });
 
 module.exports = mongoose.model('Product', productSchema);

@@ -1,31 +1,61 @@
 const BlogCategory = require('../models/BlogCategory');
 const Blog = require('../models/Blog');
 const { saveBase64Image } = require('../utils/saveBase64Image');
+const { getCached, setCached, invalidateCache } = require('../utils/responseCache');
 
 // @desc    Get all blog categories
 // @route   GET /api/blog-categories
 exports.getBlogCategories = async (req, res) => {
   try {
-    const categories = await BlogCategory.find().sort({ createdAt: -1 });
+    const cacheKey = req.originalUrl || '/api/categories';
+    const cached = getCached('categories', cacheKey);
+    if (cached) {
+      res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
+      return res.json(cached);
+    }
 
-    // Calculate dynamic post counts for each category
-    const categoriesWithCount = await Promise.all(
-      categories.map(async (cat) => {
-        const count = await Blog.countDocuments({
-          $or: [{ category: cat.name }, { categoryId: cat._id }],
-        });
-        return {
-          ...cat.toObject(),
-          postCount: count,
-        };
-      })
-    );
+    const [categories, blogCounts] = await Promise.all([
+      BlogCategory.find().sort({ createdAt: -1 }).lean(),
+      Blog.aggregate([
+        {
+          $group: {
+            _id: { category: '$category', categoryId: '$categoryId' },
+            count: { $sum: 1 },
+          },
+        },
+      ]),
+    ]);
 
-    res.json({
+    const nameCountMap = new Map();
+    const idCountMap = new Map();
+    blogCounts.forEach((entry) => {
+      if (entry._id?.category) {
+        nameCountMap.set(entry._id.category, (nameCountMap.get(entry._id.category) || 0) + entry.count);
+      }
+      if (entry._id?.categoryId) {
+        const idStr = String(entry._id.categoryId);
+        idCountMap.set(idStr, (idCountMap.get(idStr) || 0) + entry.count);
+      }
+    });
+
+    const categoriesWithCount = categories.map((cat) => {
+      const byId = idCountMap.get(String(cat._id)) || 0;
+      const byName = nameCountMap.get(cat.name) || 0;
+      return {
+        ...cat,
+        postCount: Math.max(byId, byName),
+      };
+    });
+
+    const payload = {
       success: true,
       count: categoriesWithCount.length,
       data: categoriesWithCount,
-    });
+    };
+
+    setCached('categories', cacheKey, payload, 60 * 1000);
+    res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
+    res.json(payload);
   } catch (error) {
     console.error('Error fetching blog categories:', error);
     res.status(500).json({ success: false, message: error.message });
@@ -89,6 +119,8 @@ exports.createBlogCategory = async (req, res) => {
       status: status || 'Active',
     });
 
+    invalidateCache('categories');
+
     res.status(201).json({
       success: true,
       message: 'Blog category created successfully',
@@ -141,6 +173,8 @@ exports.updateBlogCategory = async (req, res) => {
 
     await category.save();
 
+    invalidateCache('categories');
+
     const count = await Blog.countDocuments({
       $or: [{ category: category.name }, { categoryId: category._id }],
     });
@@ -166,6 +200,8 @@ exports.deleteBlogCategory = async (req, res) => {
     }
 
     await BlogCategory.findByIdAndDelete(req.params.id);
+
+    invalidateCache('categories');
 
     res.json({
       success: true,

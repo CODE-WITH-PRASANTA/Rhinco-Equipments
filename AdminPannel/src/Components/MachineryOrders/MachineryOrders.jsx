@@ -20,7 +20,9 @@ import {
   FiMessageSquare,
 } from "react-icons/fi";
 import "./MachineryOrders.css";
-import { API_URL, BACKEND_URL, resolveImageUrl } from "../../utils/apiConfig";
+import { resolveImageUrl, notifyDashboardSync } from "../../utils/helpers";
+
+const API_URL = import.meta.env.VITE_API_URL;
 
 const ORDERS_API = `${API_URL}/machinery-orders`;
 const ENQUIRIES_API = `${API_URL}/enquiries`;
@@ -79,7 +81,7 @@ const MachineryOrders = () => {
       setOrders(machOrders);
     } catch (err) {
       console.error("Error loading machinery orders:", err);
-      setNotice("Could not connect to backend server on port 5000.");
+      setNotice("Could not connect to backend server.");
     } finally {
       setLoading(false);
     }
@@ -115,6 +117,7 @@ const MachineryOrders = () => {
           setSelectedOrder((prev) => ({ ...prev, status: newStatus }));
         }
         setNotice(`Order status updated to ${newStatus}`);
+        notifyDashboardSync("machinery-orders");
         setTimeout(() => setNotice(""), 3000);
       } else {
         alert(data.message || "Could not update status");
@@ -151,6 +154,7 @@ const MachineryOrders = () => {
         );
         setSelectedOrder((prev) => ({ ...prev, notes: adminNote }));
         setNotice("Dealer notes saved successfully!");
+        notifyDashboardSync("machinery-orders");
         setTimeout(() => setNotice(""), 3000);
       }
     } catch (err) {
@@ -181,6 +185,7 @@ const MachineryOrders = () => {
           setSelectedOrder(null);
         }
         setNotice("Machinery order inquiry deleted.");
+        notifyDashboardSync("machinery-orders");
         setTimeout(() => setNotice(""), 3000);
       }
     } catch (err) {

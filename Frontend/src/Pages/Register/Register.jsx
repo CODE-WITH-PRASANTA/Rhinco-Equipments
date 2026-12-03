@@ -17,8 +17,8 @@ import {
 } from "lucide-react";
 import GoogleAuthButton from "../../Components/GoogleAuthButton/GoogleAuthButton";
 import "../Login/Login.css";
+const API_URL = import.meta.env.VITE_API_URL;
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 const REGISTER_API = `${API_URL}/auth/register`;
 
 const Register = () => {

@@ -356,37 +356,42 @@
 
 .ManageProduct-toolbar {
   display: grid;
-  grid-template-columns: minmax(200px, 1.5fr) repeat(3, minmax(130px, 0.8fr));
-  gap: 10px;
-  margin-bottom: 16px;
+  grid-template-columns: minmax(220px, 1.5fr) repeat(3, minmax(135px, 0.8fr));
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 12px;
+  border: 1px solid #e4ede6;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #fafdfb 0%, #f4f9f5 100%);
 }
 
 .ManageProduct-search,
 .ManageProduct-selectWrap {
   position: relative;
   min-width: 0;
-  min-height: 43px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 0 12px;
-  border: 1px solid var(--ManageProduct-border);
-  border-radius: 8px;
+  padding: 0 13px;
+  border: 1px solid #dbe6dd;
+  border-radius: 10px;
   background: #ffffff;
+  box-shadow: 0 1px 2px rgba(20, 48, 28, 0.03);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .ManageProduct-search:focus-within,
 .ManageProduct-selectWrap:focus-within {
   border-color: var(--ManageProduct-green);
-  box-shadow: 0 0 0 3px rgba(39, 131, 74, 0.07);
+  box-shadow: 0 0 0 3px rgba(39, 131, 74, 0.1);
 }
 
 .ManageProduct-search > svg,
 .ManageProduct-selectWrap > svg {
   flex-shrink: 0;
-  color: #8ca092;
-  font-size: 15px;
+  color: #6d8a75;
+  font-size: 16px;
 }
 
 .ManageProduct-search input {
@@ -396,9 +401,10 @@
   padding: 0;
   border: 0;
   outline: 0;
-  color: #405547;
+  color: #263d2d;
   background: transparent;
-  font-size: 11px;
+  font-size: 12.5px;
+  font-weight: 500;
 }
 
 .ManageProduct-search input:focus {
@@ -407,19 +413,19 @@
 }
 
 .ManageProduct-search input::placeholder {
-  color: #a7b2a9;
+  color: #93a497;
 }
 
 .ManageProduct-search > button {
-  width: 25px;
-  height: 25px;
+  width: 26px;
+  height: 26px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
   padding: 0;
   border: 0;
-  border-radius: 5px;
-  color: #8b9a8e;
+  border-radius: 6px;
+  color: #7c8d80;
   background: transparent;
 }
 
@@ -431,13 +437,14 @@
   width: 100%;
   min-width: 0;
   height: 40px;
-  padding: 0 15px 0 0;
+  padding: 0 18px 0 0;
   border: 0;
   outline: 0;
   appearance: none;
-  color: #526657;
+  color: #2f4636;
   background: transparent;
-  font-size: 11px;
+  font-size: 12.5px;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -505,16 +512,17 @@
 .ManageProduct-card {
   min-width: 0;
   overflow: visible;
-  border: 1px solid var(--ManageProduct-border);
-  border-radius: 11px;
+  border: 1px solid #dfeae1;
+  border-radius: 14px;
   background: #ffffff;
-  box-shadow: 0 3px 12px rgba(37, 70, 47, 0.025);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 4px 16px rgba(27, 60, 38, 0.04);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
 }
 
 .ManageProduct-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 10px 25px rgba(37, 70, 47, 0.09);
+  transform: translateY(-4px);
+  border-color: #c5decb;
+  box-shadow: 0 14px 30px rgba(27, 60, 38, 0.1);
 }
 
 .ManageProduct-cardImage {
@@ -769,50 +777,62 @@
   margin-top: 13px;
 }
 
+.ManageProduct-cardMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
 .ManageProduct-stock {
   display: inline-flex;
   align-items: center;
-  padding: 6px 8px;
-  border-radius: 5px;
-  font-size: 9px;
+  padding: 6px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
   font-weight: 700;
   white-space: nowrap;
 }
 
 .ManageProduct-stock--available {
-  color: #28764a;
-  background: #eaf6ed;
+  color: #1f6e40;
+  background: #e7f6ec;
 }
 
 .ManageProduct-stock--low {
-  color: #b57926;
-  background: #fff5e5;
+  color: #a96912;
+  background: #fff4df;
 }
 
 .ManageProduct-stock--out {
-  color: #c34c4c;
-  background: #fff0f0;
+  color: #bc3e3e;
+  background: #ffecec;
 }
 
 .ManageProduct-viewLink {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 6px 0 6px 8px;
-  border: 0;
+  padding: 6px 10px;
+  border: 1px solid #d9eadc;
+  border-radius: 8px;
   color: var(--ManageProduct-green);
-  background: transparent;
-  font-size: 10px;
+  background: #f5fbf6;
+  font-size: 11.5px;
   font-weight: 750;
   white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
 }
 
 .ManageProduct-viewLink:hover {
-  color: var(--ManageProduct-green-dark);
+  border-color: var(--ManageProduct-green);
+  color: #ffffff;
+  background: var(--ManageProduct-green);
 }
 
 .ManageProduct-viewLink svg {
-  font-size: 13px;
+  font-size: 14px;
 }
 
 /* =====================================================
@@ -822,15 +842,17 @@
 .ManageProduct-listWrap {
   width: 100%;
   overflow-x: auto;
-  border: 1px solid var(--ManageProduct-border);
-  border-radius: 9px;
+  border: 1px solid #dce8de;
+  border-radius: 13px;
+  background: #ffffff;
+  box-shadow: 0 6px 22px rgba(24, 58, 35, 0.045);
   scrollbar-width: thin;
   scrollbar-color: #bdd7c3 #f4f8f4;
 }
 
 .ManageProduct-table {
   width: 100%;
-  min-width: 1100px;
+  min-width: 1120px;
   border-collapse: separate;
   border-spacing: 0;
   background: #ffffff;
@@ -838,30 +860,32 @@
 }
 
 .ManageProduct-table th {
-  padding: 14px 13px;
-  border-bottom: 1px solid #e5ede6;
-  color: #74887a;
-  background: #f4f8f4;
-  font-size: 9px;
+  padding: 15px 14px;
+  border-bottom: 1px solid #dfeae1;
+  color: #556e5c;
+  background: linear-gradient(180deg, #f7fbf8 0%, #eff6f1 100%);
+  font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.4px;
+  letter-spacing: 0.45px;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
 .ManageProduct-table td {
-  padding: 13px;
-  border-bottom: 1px solid #edf2ed;
-  color: #64776a;
-  font-size: 10px;
+  padding: 15px 14px;
+  border-bottom: 1px solid #edf3ee;
+  color: #3d5444;
+  font-size: 12.5px;
+  font-weight: 500;
   vertical-align: middle;
 }
 
 .ManageProduct-table tbody tr {
-  transition: background 0.15s ease;
+  transition: background 0.16s ease;
 }
 
 .ManageProduct-table tbody tr:hover {
-  background: #f8fbf8;
+  background: #f6fbf7;
 }
 
 .ManageProduct-table tbody tr:last-child td {
@@ -869,23 +893,25 @@
 }
 
 .ManageProduct-listProduct {
-  min-width: 250px;
+  min-width: 260px;
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 13px;
 }
 
 .ManageProduct-listProduct > img,
 .ManageProduct-listProduct > .ManageProduct-noImage {
-  width: 58px;
-  height: 52px;
+  width: 62px;
+  height: 56px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
   overflow: hidden;
-  border-radius: 7px;
+  border: 1px solid #e1ece3;
+  border-radius: 10px;
   object-fit: cover;
-  font-size: 19px;
+  font-size: 20px;
+  box-shadow: 0 2px 8px rgba(27, 60, 38, 0.06);
 }
 
 .ManageProduct-listProduct > div:last-child {
@@ -896,23 +922,24 @@
 }
 
 .ManageProduct-listProduct strong {
-  max-width: 220px;
-  color: #3a5141;
-  font-size: 10px;
+  max-width: 240px;
+  color: #1f3928;
+  font-size: 13.5px;
   font-weight: 750;
-  line-height: 1.5;
+  line-height: 1.4;
 }
 
 .ManageProduct-listProduct span {
-  color: #96a398;
-  font-size: 9px;
+  color: #6b8070;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .ManageProduct-listProduct small {
-  max-width: 240px;
+  max-width: 250px;
   overflow: hidden;
-  color: #97a298;
-  font-size: 9px;
+  color: #849688;
+  font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -920,13 +947,118 @@
 .ManageProduct-listPrice {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .ManageProduct-listPrice strong {
-  color: #277846;
-  font-size: 10px;
+  color: #1e703f;
+  font-size: 13.5px;
+  font-weight: 800;
   white-space: nowrap;
+}
+
+/* =====================================================
+   BEST SELLER TOGGLE SWITCH
+===================================================== */
+
+.ManageProduct-toggleSwitch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px 5px 6px;
+  border: 1px solid #dbe6dd;
+  border-radius: 999px;
+  background: #f7faf8;
+  color: #6c8072;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease,
+    box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+.ManageProduct-toggleSwitch:hover:not(:disabled) {
+  border-color: #b7d2be;
+  background: #eef6f0;
+  color: #34533e;
+}
+
+.ManageProduct-toggleSwitch:focus-visible {
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(39, 131, 74, 0.18);
+}
+
+.ManageProduct-toggleTrack {
+  position: relative;
+  width: 34px;
+  height: 19px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: #cbd7ce;
+  transition: background 0.22s ease;
+}
+
+.ManageProduct-toggleThumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(15, 35, 22, 0.22);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ManageProduct-toggleSwitch.is-active {
+  border-color: #ecc977;
+  background: linear-gradient(135deg, #fff8e6 0%, #fef0c7 100%);
+  color: #925606;
+  box-shadow: 0 2px 8px rgba(217, 144, 24, 0.14);
+}
+
+.ManageProduct-toggleSwitch.is-active:hover:not(:disabled) {
+  border-color: #dfa93a;
+  background: linear-gradient(135deg, #fff4d4 0%, #fde7ac 100%);
+  color: #784402;
+}
+
+.ManageProduct-toggleSwitch.is-active .ManageProduct-toggleTrack {
+  background: linear-gradient(135deg, #e59a16 0%, #c87a07 100%);
+}
+
+.ManageProduct-toggleSwitch.is-active .ManageProduct-toggleThumb {
+  transform: translateX(15px);
+}
+
+.ManageProduct-toggleSwitch.is-compact {
+  gap: 6px;
+  padding: 4px 8px 4px 5px;
+  font-size: 10px;
+}
+
+.ManageProduct-toggleSwitch.is-compact .ManageProduct-toggleTrack {
+  width: 28px;
+  height: 16px;
+}
+
+.ManageProduct-toggleSwitch.is-compact .ManageProduct-toggleThumb {
+  width: 12px;
+  height: 12px;
+}
+
+.ManageProduct-toggleSwitch.is-compact.is-active .ManageProduct-toggleThumb {
+  transform: translateX(12px);
+}
+
+.ManageProduct-toggleSwitch.is-busy {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.ManageProduct-toggleLabel {
+  line-height: 1;
 }
 
 .ManageProduct-featured {

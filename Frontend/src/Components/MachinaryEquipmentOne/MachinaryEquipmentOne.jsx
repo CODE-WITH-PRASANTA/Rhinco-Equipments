@@ -23,7 +23,10 @@ import {
   Layers,
 } from "lucide-react";
 import "./MachinaryEquipmentOne.css";
-import { toMachinerySlug, resolveImageUrl, API_URL } from "../../utils/helpers";
+import { toMachinerySlug, resolveImageUrl } from "../../utils/helpers";
+
+const API_URL = import.meta.env.VITE_API_URL;
+import { cachedFetchJson } from "../../utils/apiCache";
 import MachineryEnquiryModal from "../Common/MachineryEnquiryModal";
 
 const MACHINERY_API = `${API_URL}/machinery`;
@@ -76,9 +79,14 @@ const MachinaryEquipmentOne = () => {
     const loadMachinery = async () => {
       setLoading(true);
       try {
-        const res = await fetch(MACHINERY_API);
-        const data = await res.json();
-        if (res.ok && data.success && Array.isArray(data.data)) {
+        const data = await cachedFetchJson(MACHINERY_API, {
+          onRevalidate: (fresh) => {
+            if (isMounted && fresh?.success && Array.isArray(fresh.data)) {
+              setMachinery(fresh.data);
+            }
+          },
+        });
+        if (data?.success && Array.isArray(data.data)) {
           if (isMounted) setMachinery(data.data);
         }
       } catch (err) {
@@ -222,7 +230,7 @@ const MachinaryEquipmentOne = () => {
 
       // Rating filter
       if (minRating > 0) {
-        const r = Number(item.rating || 4.8);
+        const r = Number(item.rating || 0);
         if (r < minRating) return false;
       }
 
@@ -772,29 +780,36 @@ const MachinaryEquipmentOne = () => {
                       </div>
 
                       {/* RATING ROW */}
-                      <div className="FkMachinery-ratingRow">
-                        <div className="FkMachinery-stars">
-                          {[1, 2, 3, 4, 5].map((s) => (
-                            <Star
-                              key={s}
-                              size={12}
-                              fill={
-                                s <= Math.floor(item.rating || 5)
-                                  ? "#f59e0b"
-                                  : "#e2e8f0"
-                              }
-                              color={
-                                s <= Math.floor(item.rating || 5)
-                                  ? "#f59e0b"
-                                  : "#cbd5e1"
-                              }
-                            />
-                          ))}
-                        </div>
-                        <span className="FkMachinery-ratingNum">
-                          {item.rating || 4.8}
-                        </span>
-                      </div>
+                      {(() => {
+                        const realRating = Number(item.rating || 0);
+                        const realReviews = Number(item.reviews || 0);
+                        const hasReviews = realReviews > 0 && realRating > 0;
+                        return (
+                          <div className="FkMachinery-ratingRow">
+                            <div className="FkMachinery-stars">
+                              {[1, 2, 3, 4, 5].map((s) => (
+                                <Star
+                                  key={s}
+                                  size={12}
+                                  fill={
+                                    hasReviews && s <= Math.round(realRating)
+                                      ? "#f59e0b"
+                                      : "#e2e8f0"
+                                  }
+                                  color={
+                                    hasReviews && s <= Math.round(realRating)
+                                      ? "#f59e0b"
+                                      : "#cbd5e1"
+                                  }
+                                />
+                              ))}
+                            </div>
+                            <span className="FkMachinery-ratingNum">
+                              {hasReviews ? `${realRating.toFixed(1)} (${realReviews})` : "0.0 (0)"}
+                            </span>
+                          </div>
+                        );
+                      })()}
 
                       {/* PRICE & ACTIONS */}
                       <div className="FkMachinery-cardFooter">

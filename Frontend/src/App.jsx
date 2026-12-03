@@ -14,12 +14,18 @@ import FloatingIcons from "./Components/FloatingIcons/FloatingIcons";
 
 // Loader
 import Loader from "./Components/Loader/Loader";
+import ErrorBoundary from "./Components/ErrorBoundary/ErrorBoundary";
+import ErrorToastHost from "./Components/ErrorToastHost/ErrorToastHost";
+import { prefetchEndpoints } from "./utils/apiCache";
+
+const API_URL = import.meta.env.VITE_API_URL;
 
 // Components
 import MachineryDetails from "./Components/MachineryDetails/MachineryDetails";
 
 // Pages
 import Home from "./Pages/Home/Home";
+import NotFound from "./Pages/NotFound/NotFound";
 import Product from "./Pages/Product/Product";
 import ProductDetails from "./Pages/ProductDetails/ProductDetails";
 import Team from "./Pages/Team/Team";
@@ -37,7 +43,7 @@ import Profile from "./Pages/Profile/Profile";
 import OrderDetails from "./Pages/OrderDetails/OrderDetails";
 import Service from "./Pages/Service/Service";
 
-const LOADER_DURATION = 1200;
+const LOADER_DURATION = 500;
 
 // Automatically scrolls to top on every route change
 const ScrollToTopOnRouteChange = () => {
@@ -110,6 +116,15 @@ const ScrollToTopButton = () => {
 
 const AppContent = () => {
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    // Prefetch core catalog endpoints immediately at app mount so pages render without waiting
+    prefetchEndpoints([
+      `${API_URL}/products?summary=true`,
+      `${API_URL}/machinery`,
+      `${API_URL}/categories`,
+    ]);
+  }, []);
 
   useEffect(() => {
     const navigationEntry = performance.getEntriesByType("navigation")[0];
@@ -211,6 +226,9 @@ const AppContent = () => {
               />
               <Route path="/order/:orderId" element={<OrderDetails />} />
               <Route path="/orders/:orderId" element={<OrderDetails />} />
+
+              {/* 404 Fallback */}
+              <Route path="*" element={<NotFound />} />
             </Routes>
           </main>
 
@@ -228,11 +246,14 @@ const AppContent = () => {
 
 const App = () => {
   return (
-    <BrowserRouter>
-      <CartWishlistProvider>
-        <AppContent />
-      </CartWishlistProvider>
-    </BrowserRouter>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <CartWishlistProvider>
+          <AppContent />
+          <ErrorToastHost />
+        </CartWishlistProvider>
+      </BrowserRouter>
+    </ErrorBoundary>
   );
 };
 

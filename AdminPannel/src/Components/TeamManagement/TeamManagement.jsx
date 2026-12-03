@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import "./TeamManagement.css";
-import { API_URL, BACKEND_URL, resolveImageUrl } from "../../utils/apiConfig";
+import { resolveImageUrl, notifyDashboardSync } from "../../utils/helpers";
+
+const API_URL = import.meta.env.VITE_API_URL;
 
 const TEAM_API = `${API_URL}/team`;
 
@@ -215,6 +217,7 @@ const TeamManagement = () => {
       }
 
       resetForm();
+      notifyDashboardSync("team");
       await loadTeamMembers();
     } catch (err) {
       console.error("Submit error:", err);
@@ -266,6 +269,7 @@ const TeamManagement = () => {
         resetForm();
       }
 
+      notifyDashboardSync("team");
       await loadTeamMembers();
     } catch (err) {
       console.error("Delete error:", err);

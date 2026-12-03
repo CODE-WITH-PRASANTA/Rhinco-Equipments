@@ -28,7 +28,8 @@ import "./Profile.css";
 import { toMachinerySlug, resolveImageUrl } from "../../utils/helpers";
 import { downloadOrderInvoicePdf } from "../../utils/invoicePdfGenerator";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const API_URL = import.meta.env.VITE_API_URL;
+
 const ENQUIRIES_API = `${API_URL}/enquiries`;
 const ORDERS_API = `${API_URL}/orders`;
 const ADDRESSES_API = `${API_URL}/addresses`;
@@ -80,27 +81,22 @@ const Profile = () => {
     }
   });
 
-  // Fetch real orders from database when orders tab is active
+  // Fetch real orders strictly scoped to the logged-in user
   const fetchUserOrders = async () => {
+    if (!user?.email && !user?.phone && !user?._id) {
+      setOrders([]);
+      return;
+    }
     try {
-      const res = await fetch(ORDERS_API);
+      const params = new URLSearchParams({ paymentStatus: "paid" });
+      if (user._id || user.id) params.set("userId", user._id || user.id);
+      if (user.email) params.set("email", user.email);
+      if (user.phone) params.set("phone", user.phone);
+
+      const res = await fetch(`${ORDERS_API}?${params.toString()}`);
       const data = await res.json();
       if (res.ok && data.success && Array.isArray(data.data)) {
-        const userOrders = data.data.filter((o) => {
-          if (o.paymentStatus !== "paid") return false;
-          if (!user?.email && !user?.phone) return true;
-          const matchEmail =
-            user.email &&
-            o.user?.email &&
-            o.user.email.toLowerCase() === user.email.toLowerCase();
-          const matchPhone =
-            user.phone &&
-            (o.user?.phone === user.phone ||
-              o.deliveryAddress?.phone === user.phone);
-          const matchUserId = user._id && o.user?.userId === user._id;
-          return matchEmail || matchPhone || matchUserId;
-        });
-
+        const userOrders = data.data.filter((o) => o.paymentStatus === "paid");
         setOrders(userOrders);
         localStorage.setItem("rhinco_orders", JSON.stringify(userOrders));
         return;
@@ -200,10 +196,10 @@ const Profile = () => {
       setProfileForm({
         name: user.name || "",
         email: user.email || "",
-        phone: user.phone || "+91 98765 43210",
-        district: user.district || "Pune, Maharashtra",
-        village: user.village || "Haveli Taluka",
-        landSize: user.landSize || "5-10 Acres",
+        phone: user.phone || "",
+        district: user.district || "",
+        village: user.village || "",
+        landSize: user.landSize || "",
       });
     }
   }, [user, navigate]);

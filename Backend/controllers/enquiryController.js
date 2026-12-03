@@ -1,32 +1,43 @@
 const Enquiry = require('../models/Enquiry');
+const { sendControllerError } = require('../middleware/errorHandler');
+const { buildCreatedAtFilter } = require('../utils/dateRangeFilter');
 
 // @desc    Get all enquiries
 // @route   GET /api/enquiries
 exports.getEnquiries = async (req, res) => {
   try {
     const { status, enquiryType, search, sort } = req.query;
-    let query = {};
+    const andClauses = [];
 
     if (status && status !== 'All Status' && status !== 'All') {
-      query.status = status;
+      andClauses.push({ status });
     }
 
     if (enquiryType && enquiryType !== 'All Types' && enquiryType !== 'All') {
-      query.enquiryType = enquiryType;
+      andClauses.push({ enquiryType });
     }
 
     if (search && search.trim()) {
       const s = search.trim();
-      query.$or = [
-        { name: { $regex: s, $options: 'i' } },
-        { email: { $regex: s, $options: 'i' } },
-        { phone: { $regex: s, $options: 'i' } },
-        { productOrEquipment: { $regex: s, $options: 'i' } },
-        { location: { $regex: s, $options: 'i' } },
-        { subject: { $regex: s, $options: 'i' } },
-        { message: { $regex: s, $options: 'i' } },
-      ];
+      andClauses.push({
+        $or: [
+          { name: { $regex: s, $options: 'i' } },
+          { email: { $regex: s, $options: 'i' } },
+          { phone: { $regex: s, $options: 'i' } },
+          { productOrEquipment: { $regex: s, $options: 'i' } },
+          { location: { $regex: s, $options: 'i' } },
+          { subject: { $regex: s, $options: 'i' } },
+          { message: { $regex: s, $options: 'i' } },
+        ],
+      });
     }
+
+    const dateFilter = buildCreatedAtFilter(req.query);
+    if (dateFilter) {
+      andClauses.push(dateFilter);
+    }
+
+    const query = andClauses.length > 0 ? { $and: andClauses } : {};
 
     let sortOption = { createdAt: -1 };
     if (sort === 'oldest') {
@@ -44,7 +55,7 @@ exports.getEnquiries = async (req, res) => {
     });
   } catch (error) {
     console.error('Error fetching enquiries:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error);
   }
 };
 
@@ -59,7 +70,7 @@ exports.getEnquiryById = async (req, res) => {
     res.json({ success: true, data: enquiry });
   } catch (error) {
     console.error('Error fetching enquiry by id:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error);
   }
 };
 
@@ -145,7 +156,7 @@ exports.createEnquiry = async (req, res) => {
     });
   } catch (error) {
     console.error('Error creating enquiry:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error);
   }
 };
 
@@ -191,7 +202,7 @@ exports.updateEnquiry = async (req, res) => {
     });
   } catch (error) {
     console.error('Error updating enquiry:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error);
   }
 };
 
@@ -212,6 +223,6 @@ exports.deleteEnquiry = async (req, res) => {
     });
   } catch (error) {
     console.error('Error deleting enquiry:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error);
   }
 };

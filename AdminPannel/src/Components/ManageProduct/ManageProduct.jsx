@@ -26,7 +26,9 @@ import {
   FiRotateCcw,
 } from "react-icons/fi";
 import "./ManageProduct.css";
-import { API_URL, BACKEND_URL, resolveImageUrl } from "../../utils/apiConfig";
+import { resolveImageUrl, notifyDashboardSync } from "../../utils/helpers";
+
+const API_URL = import.meta.env.VITE_API_URL;
 
 const PRODUCTS_API = `${API_URL}/products`;
 
@@ -67,7 +69,8 @@ const ManageProduct = () => {
 
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [viewMode, setViewMode] = useState("grid");
+  const [togglingBestSellerId, setTogglingBestSellerId] = useState(null);
+  const [viewMode, setViewMode] = useState("list");
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("All Categories");
   const [stockFilter, setStockFilter] = useState("All Stock");
@@ -209,6 +212,102 @@ const ManageProduct = () => {
     (product) => product.bestSeller
   ).length;
 
+  // Persist Best Seller toggle immediately with optimistic UI update and rollback on failure
+  const handleToggleBestSeller = async (product) => {
+    const pId = getProductId(product);
+    if (!pId || togglingBestSellerId === pId) return;
+
+    const nextBestSeller = !product.bestSeller;
+    const syncProductFields = (item) => ({
+      ...item,
+      bestSeller: nextBestSeller,
+      badge: nextBestSeller
+        ? item.badge || "Best Seller"
+        : item.badge === "Best Seller"
+        ? ""
+        : item.badge,
+    });
+
+    setTogglingBestSellerId(pId);
+    setProducts((prev) =>
+      prev.map((item) =>
+        getProductId(item) === pId ? syncProductFields(item) : item
+      )
+    );
+    setSelectedProduct((prev) =>
+      prev && getProductId(prev) === pId ? syncProductFields(prev) : prev
+    );
+
+    try {
+      const res = await fetch(`${PRODUCTS_API}/${pId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bestSeller: nextBestSeller }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || "Failed to update Best Seller status.");
+      }
+
+      if (data.data) {
+        setProducts((prev) =>
+          prev.map((item) => (getProductId(item) === pId ? data.data : item))
+        );
+        setSelectedProduct((prev) =>
+          prev && getProductId(prev) === pId ? data.data : prev
+        );
+      }
+
+      showNotice(
+        `"${product.title || product.name}" ${
+          nextBestSeller ? "marked as Best Seller" : "removed from Best Sellers"
+        }.`
+      );
+      notifyDashboardSync("products");
+    } catch (err) {
+      setProducts((prev) =>
+        prev.map((item) => (getProductId(item) === pId ? product : item))
+      );
+      setSelectedProduct((prev) =>
+        prev && getProductId(prev) === pId ? product : prev
+      );
+      showNotice(err.message || "Could not update Best Seller status.");
+    } finally {
+      setTogglingBestSellerId(null);
+    }
+  };
+
+  const renderBestSellerToggle = (product, compact = false) => {
+    const pId = getProductId(product);
+    const isActive = Boolean(product.bestSeller);
+    const isBusy = togglingBestSellerId === pId;
+
+    return (
+      <button
+        type="button"
+        role="switch"
+        aria-checked={isActive}
+        aria-label={`Toggle Best Seller for ${product.title || product.name}`}
+        title={isActive ? "Remove from Best Sellers" : "Mark as Best Seller"}
+        disabled={isBusy}
+        className={`ManageProduct-toggleSwitch ${
+          isActive ? "is-active" : ""
+        } ${compact ? "is-compact" : ""} ${isBusy ? "is-busy" : ""}`}
+        onClick={(e) => {
+          e.stopPropagation();
+          handleToggleBestSeller(product);
+        }}
+      >
+        <span className="ManageProduct-toggleTrack" aria-hidden="true">
+          <span className="ManageProduct-toggleThumb" />
+        </span>
+        <span className="ManageProduct-toggleLabel">
+          {isActive ? "Best Seller" : compact ? "Best" : "Standard"}
+        </span>
+      </button>
+    );
+  };
+
   const changeFilter = (setter, value) => {
     setter(value);
     setCurrentPage(1);
@@ -258,6 +357,7 @@ const ManageProduct = () => {
       }
 
       showNotice("Product deleted successfully from database.");
+      notifyDashboardSync("products");
 
       if (
         selectedProduct &&
@@ -675,6 +775,7 @@ const ManageProduct = () => {
                   <div className="ManageProduct-cardFooter">
                     <div className="ManageProduct-cardMeta">
                       {renderStock(product.stockQuantity)}
+                      {renderBestSellerToggle(product, true)}
                     </div>
 
                     <button
@@ -753,15 +854,7 @@ const ManageProduct = () => {
 
                     <td>{renderStock(product.stockQuantity)}</td>
 
-                    <td>
-                      {product.bestSeller ? (
-                        <span className="ManageProduct-featured">
-                          <FiStar /> Yes
-                        </span>
-                      ) : (
-                        <span className="ManageProduct-notFeatured">No</span>
-                      )}
-                    </td>
+                    <td>{renderBestSellerToggle(product)}</td>
 
                     <td>{formatDate(product.createdAt)}</td>
 
@@ -937,6 +1030,14 @@ const ManageProduct = () => {
                 <div>
                   <span>Discount</span>
                   <strong>{selectedProduct.discount || 0}%</strong>
+                </div>
+                <div>
+                  <span>GST Rate</span>
+                  <strong>{Number(selectedProduct.gst || 0)}%</strong>
+                </div>
+                <div>
+                  <span>IGST Rate</span>
+                  <strong>{Number(selectedProduct.igst || 0)}%</strong>
                 </div>
                 <div>
                   <span>Final Price</span>

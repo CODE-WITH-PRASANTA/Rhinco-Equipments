@@ -31,7 +31,9 @@ import {
 } from "lucide-react";
 
 import "./MachineryEquipment.css";
-import { API_URL, BACKEND_URL, resolveImageUrl } from "../../utils/apiConfig";
+import { resolveImageUrl, notifyDashboardSync } from "../../utils/helpers";
+
+const API_URL = import.meta.env.VITE_API_URL;
 
 const MACHINERY_API = `${API_URL}/machinery`;
 const CATEGORIES_API = `${API_URL}/categories`;
@@ -495,6 +497,7 @@ const MachineryEquipment = () => {
       }
 
       setCreatedMachine(data.data);
+      notifyDashboardSync("machinery");
       setNotice({
         type: "success",
         text: editingId
@@ -569,9 +572,9 @@ const MachineryEquipment = () => {
             <AlertCircle size={18} />
           )}
           <span>{notice.text}</span>
-          {createdMachine && (
+          {createdMachine && import.meta.env.VITE_FRONTEND_URL && (
             <a
-              href={`http://localhost:5173/machinery`}
+              href={`${import.meta.env.VITE_FRONTEND_URL}/machinery`}
               target="_blank"
               rel="noopener noreferrer"
               className="AddMachinery-viewLiveBtn"
@@ -1061,7 +1064,8 @@ const MachineryEquipment = () => {
                   <strong>Database:</strong> Stored on disk under <code>/uploads/machinery</code> and <code>/uploads/documents</code>.
                 </li>
                 <li>
-                  <strong>Live URL:</strong> Appears directly at <code>http://localhost:5173/machinery</code>.
+                  <strong>Live URL:</strong> Appears directly at{" "}
+                  <code>{import.meta.env.VITE_FRONTEND_URL}/machinery</code>.
                 </li>
               </ul>
             </div>

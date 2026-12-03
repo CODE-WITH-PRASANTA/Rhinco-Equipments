@@ -17,7 +17,9 @@ import {
   FiRefreshCw,
 } from "react-icons/fi";
 import "./BlogCategory.css";
-import { API_URL, BACKEND_URL, resolveImageUrl } from "../../utils/apiConfig";
+import { resolveImageUrl, notifyDashboardSync } from "../../utils/helpers";
+
+const API_URL = import.meta.env.VITE_API_URL;
 
 const API_BASE = `${API_URL}/blog-categories`;
 
@@ -170,6 +172,7 @@ const BlogCategory = () => {
       showToast(editingId ? "Category updated successfully!" : "Category saved to database!");
       resetForm();
       fetchCategories();
+      notifyDashboardSync("blog-categories");
       // Notify other components (Posting / Management) to update dynamic categories
       window.dispatchEvent(new Event("blog_categories_updated"));
     } catch (err) {
@@ -194,6 +197,7 @@ const BlogCategory = () => {
       showToast(`Category "${deleteTarget.name}" deleted.`);
       setDeleteTarget(null);
       fetchCategories();
+      notifyDashboardSync("blog-categories");
       window.dispatchEvent(new Event("blog_categories_updated"));
     } catch (err) {
       console.error("Delete category error:", err);

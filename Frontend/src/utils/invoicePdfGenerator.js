@@ -304,7 +304,9 @@ export const downloadOrderInvoicePdf = async (order) => {
 
   const subtotal = Number(order.subtotal || order.totalAmount || 0);
   const discount = Number(order.discount || 0);
-  const grandTotal = Number(order.totalAmount || subtotal - discount);
+  const gstAmt = Number(order.gstAmount || 0);
+  const igstAmt = Number(order.igstAmount || 0);
+  const grandTotal = Number(order.totalAmount || subtotal - discount + gstAmt + igstAmt);
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8);
@@ -313,15 +315,22 @@ export const downloadOrderInvoicePdf = async (order) => {
   doc.text("Subtotal:", summaryBoxX + 4, summaryBoxY + 7);
   doc.text(`INR ${formatCurrency(subtotal)}`, summaryBoxX + summaryBoxWidth - 4, summaryBoxY + 7, { align: "right" });
 
+  let lineY = summaryBoxY + 13;
   if (discount > 0) {
     doc.setTextColor(22, 101, 52);
-    doc.text("Discount Applied:", summaryBoxX + 4, summaryBoxY + 13);
-    doc.text(`- INR ${formatCurrency(discount)}`, summaryBoxX + summaryBoxWidth - 4, summaryBoxY + 13, { align: "right" });
+    doc.text("Discount Applied:", summaryBoxX + 4, lineY);
+    doc.text(`- INR ${formatCurrency(discount)}`, summaryBoxX + summaryBoxWidth - 4, lineY, { align: "right" });
+    lineY += 5;
   }
 
   doc.setTextColor(71, 85, 105);
-  doc.text("GST & Delivery:", summaryBoxX + 4, summaryBoxY + 19);
-  doc.text("INCLUDED (0.00)", summaryBoxX + summaryBoxWidth - 4, summaryBoxY + 19, { align: "right" });
+  doc.text(`GST / IGST:`, summaryBoxX + 4, lineY);
+  doc.text(
+    `INR ${formatCurrency(gstAmt)} / ${formatCurrency(igstAmt)}`,
+    summaryBoxX + summaryBoxWidth - 4,
+    lineY,
+    { align: "right" }
+  );
 
   doc.setDrawColor(203, 213, 225);
   doc.line(summaryBoxX + 4, summaryBoxY + 23, summaryBoxX + summaryBoxWidth - 4, summaryBoxY + 23);

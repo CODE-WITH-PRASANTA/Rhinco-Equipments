@@ -1,6 +1,9 @@
 const mongoose = require('mongoose');
 const Machinery = require('../models/Machinery');
 const { saveMultipleBase64Images } = require('../utils/saveBase64Image');
+const { getCached, setCached, invalidateCache } = require('../utils/responseCache');
+const { getApprovedReviewStats, resolveItemReviewStats } = require('../utils/reviewStats');
+const { sendControllerError } = require('../middleware/errorHandler');
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB max image size
 const MAX_DOC_BYTES = 10 * 1024 * 1024; // 10 MB max document size
@@ -28,7 +31,7 @@ const sanitizeDocuments = (docs) => {
 };
 
 // Format machinery for complete compatibility across both frontend and admin panel
-const formatMachinery = (item) => {
+const formatMachinery = (item, reviewStats = null) => {
   const obj = item.toObject ? item.toObject() : item;
 
   let primaryImage = '';
@@ -47,6 +50,7 @@ const formatMachinery = (item) => {
       : obj.price;
 
   const itemId = String(obj._id || obj.id || '');
+  const realStats = reviewStats ? resolveItemReviewStats(obj, reviewStats) : { rating: 0, reviews: 0 };
 
   return {
     ...obj,
@@ -57,6 +61,8 @@ const formatMachinery = (item) => {
     power: obj.implementPower || obj.powerRequirement || '35 - 50 HP',
     type: obj.implementType || obj.category || 'Farm Equipment',
     image: primaryImage,
+    rating: realStats.rating,
+    reviews: realStats.reviews,
     featuredImage: {
       name: 'featured-image.jpg',
       data: primaryImage,
@@ -72,6 +78,13 @@ const formatMachinery = (item) => {
 // @route   GET /api/machinery
 exports.getMachineries = async (req, res) => {
   try {
+    const cacheKey = req.originalUrl || '/api/machinery';
+    const cached = getCached('machinery', cacheKey);
+    if (cached) {
+      res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
+      return res.json(cached);
+    }
+
     const { category, brand, type, status, search, sort } = req.query;
     let query = {};
 
@@ -121,16 +134,23 @@ exports.getMachineries = async (req, res) => {
       sortOption = { rating: -1 };
     }
 
-    const items = await Machinery.find(query).sort(sortOption);
+    const [items, reviewStats] = await Promise.all([
+      Machinery.find(query).sort(sortOption).lean(),
+      getApprovedReviewStats(),
+    ]);
 
-    res.json({
+    const payload = {
       success: true,
       count: items.length,
-      data: items.map(formatMachinery),
-    });
+      data: items.map((m) => formatMachinery(m, reviewStats)),
+    };
+
+    setCached('machinery', cacheKey, payload, 60 * 1000);
+    res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
+    res.json(payload);
   } catch (error) {
     console.error('Error fetching machinery:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error);
   }
 };
 
@@ -178,13 +198,14 @@ exports.getMachineryById = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Machinery not found' });
     }
 
+    const reviewStats = await getApprovedReviewStats();
     res.json({
       success: true,
-      data: formatMachinery(item),
+      data: formatMachinery(item, reviewStats),
     });
   } catch (error) {
     console.error('Error fetching machinery by id:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error);
   }
 };
 
@@ -314,6 +335,8 @@ exports.createMachinery = async (req, res) => {
       documents: safeDocs,
     });
 
+    invalidateCache('machinery');
+
     res.status(201).json({
       success: true,
       message: 'Machinery equipment successfully saved to database',
@@ -321,7 +344,7 @@ exports.createMachinery = async (req, res) => {
     });
   } catch (error) {
     console.error('Error creating machinery:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error);
   }
 };
 
@@ -411,6 +434,8 @@ exports.updateMachinery = async (req, res) => {
 
     const updated = await item.save();
 
+    invalidateCache('machinery');
+
     res.json({
       success: true,
       message: 'Machinery equipment updated successfully',
@@ -418,7 +443,7 @@ exports.updateMachinery = async (req, res) => {
     });
   } catch (error) {
     console.error('Error updating machinery:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error);
   }
 };
 
@@ -433,6 +458,8 @@ exports.deleteMachinery = async (req, res) => {
 
     await Machinery.findByIdAndDelete(req.params.id);
 
+    invalidateCache('machinery');
+
     res.json({
       success: true,
       message: 'Machinery equipment successfully deleted from database',
@@ -440,6 +467,6 @@ exports.deleteMachinery = async (req, res) => {
     });
   } catch (error) {
     console.error('Error deleting machinery:', error);
-    res.status(500).json({ success: false, message: error.message });
+    return sendControllerError(res, error);
   }
 };

@@ -15,8 +15,8 @@ import {
 
 import Farmer from "../../assets/farmer.png";
 import "./ContactTwo.css";
+const API_URL = import.meta.env.VITE_API_URL;
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 const ENQUIRIES_API = `${API_URL}/enquiries`;
 
 const ContactTwo = () => {

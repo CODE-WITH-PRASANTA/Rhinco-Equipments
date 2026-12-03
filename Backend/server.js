@@ -1,9 +1,18 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const compression = require('compression');
+const mongoose = require('mongoose');
 const path = require('path');
 const fs = require('fs');
 const connectDB = require('./config/db');
+const {
+  notFoundHandler,
+  errorHandler,
+  registerProcessErrorHandlers,
+} = require('./middleware/errorHandler');
+
+registerProcessErrorHandlers();
 
 // Connect to Database
 connectDB();
@@ -51,20 +60,23 @@ app.use(cors({
 // Explicit OPTIONS preflight handling
 app.options('*', cors());
 
+// Gzip/Brotli response compression for faster API & payload delivery
+app.use(compression({ threshold: 1024 }));
+
 // Body parsers
 app.use(express.json({ limit: '100mb' }));
 app.use(express.urlencoded({ extended: true, limit: '100mb' }));
 
-// Serve uploaded static files with open CORS and caching
+// Serve uploaded static files with open CORS and long-lived caching
 app.use(
   '/uploads',
   (req, res, next) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
-    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
     next();
   },
-  express.static(uploadsDir)
+  express.static(uploadsDir, { maxAge: '7d', etag: true })
 );
 
 // Root route
@@ -78,50 +90,65 @@ app.get('/', (req, res) => {
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'healthy', uptime: process.uptime() });
+  const dbConnected = mongoose.connection.readyState === 1;
+  res.status(dbConnected ? 200 : 503).json({
+    status: dbConnected ? 'healthy' : 'degraded',
+    database: dbConnected ? 'connected' : 'disconnected',
+    uptime: process.uptime(),
+  });
 });
 
 const { saveBase64Image } = require('./utils/saveBase64Image');
 
-// Sample Profile Endpoints
-let profiles = [
-  {
-    _id: '1',
-    name: 'Admin User',
-    email: 'admin@rhincoequipments.com',
-    travelerType: 'Super Admin',
-    avatar: ''
-  }
-];
+// Admin Profiles initialized from Backend .env (no hardcoded dummy records)
+let profiles = process.env.ADMIN_EMAIL
+  ? [
+      {
+        _id: '1',
+        name: process.env.ADMIN_USERNAME || 'Admin',
+        email: process.env.ADMIN_EMAIL,
+        travelerType: process.env.ADMIN_ROLE || 'Super Admin',
+        avatar: '',
+      },
+    ]
+  : [];
 
 app.get('/api/profiles', (req, res) => {
   res.json({ success: true, data: profiles });
 });
 
-app.post('/api/profiles', async (req, res) => {
-  const body = { ...req.body };
-  if (body.avatar) {
-    body.avatar = await saveBase64Image(body.avatar, 'avatar', 'avatar');
+app.post('/api/profiles', async (req, res, next) => {
+  try {
+    const body = { ...req.body };
+    if (body.avatar) {
+      body.avatar = await saveBase64Image(body.avatar, 'avatar', 'avatar');
+    }
+    const newProfile = { _id: String(Date.now()), ...body };
+    profiles.push(newProfile);
+    res.status(201).json({ success: true, data: newProfile });
+  } catch (err) {
+    next(err);
   }
-  const newProfile = { _id: String(Date.now()), ...body };
-  profiles.push(newProfile);
-  res.status(201).json({ success: true, data: newProfile });
 });
 
-app.put('/api/profiles/:id?', async (req, res) => {
-  const id = req.params.id || '1';
-  const body = { ...req.body };
-  if (body.avatar) {
-    body.avatar = await saveBase64Image(body.avatar, 'avatar', 'avatar');
-  }
-  const index = profiles.findIndex((p) => p._id === id);
-  if (index !== -1) {
-    profiles[index] = { ...profiles[index], ...body };
-    res.json({ success: true, data: profiles[index] });
-  } else {
-    const updated = { _id: id, ...body };
-    profiles.push(updated);
-    res.json({ success: true, data: updated });
+app.put('/api/profiles/:id?', async (req, res, next) => {
+  try {
+    const id = req.params.id || '1';
+    const body = { ...req.body };
+    if (body.avatar) {
+      body.avatar = await saveBase64Image(body.avatar, 'avatar', 'avatar');
+    }
+    const index = profiles.findIndex((p) => p._id === id);
+    if (index !== -1) {
+      profiles[index] = { ...profiles[index], ...body };
+      res.json({ success: true, data: profiles[index] });
+    } else {
+      const updated = { _id: id, ...body };
+      profiles.push(updated);
+      res.json({ success: true, data: updated });
+    }
+  } catch (err) {
+    next(err);
   }
 });
 
@@ -152,28 +179,9 @@ app.use(['/api/auth', '/auth'], authRoutes);
 app.use(['/api/orders', '/orders'], orderRoutes);
 app.use(['/api/addresses', '/addresses'], addressRoutes);
 
-// 404 handler
-app.use((req, res) => {
-  res.status(404).json({ success: false, message: 'Endpoint not found' });
-});
-
-// Error handling middleware
-app.use((err, req, res, next) => {
-  console.error('Server error:', err);
-  if (err.type === 'entity.parse.failed') {
-    return res.status(400).json({ success: false, message: 'Invalid JSON payload received' });
-  }
-  if (err.code === 'LIMIT_FILE_SIZE') {
-    return res.status(400).json({
-      success: false,
-      message: 'File size limit exceeded! Maximum allowed size is 10 MB for images, 25 MB for documents.',
-    });
-  }
-  res.status(err.statusCode || 500).json({
-    success: false,
-    message: err.message || 'Internal server error',
-  });
-});
+// 404 & unified error handling middleware
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 // Start listening
 const server = app.listen(PORT, '0.0.0.0', () => {

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ShoppingBag,
   Plus,
@@ -23,8 +23,10 @@ import {
 import { useNavigate, Link } from "react-router-dom";
 import "./CartMain.css";
 import { resolveImageUrl } from "../../utils/helpers";
+import { parseApiResponse, explainError } from "../../utils/errorHandler";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const API_URL = import.meta.env.VITE_API_URL;
+
 const ORDERS_API = `${API_URL}/orders`;
 import { useCart, getProductId } from "../../context/CartWishlistContext";
 
@@ -271,11 +273,15 @@ const CartMain = () => {
     });
   }, [cartItems]);
 
+  const toastTimerRef = useRef(null);
+
   // Toast notification
   const showToast = (message) => {
     setToast(message);
-    window.clearTimeout(showToast.timer);
-    showToast.timer = window.setTimeout(() => {
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
       setToast("");
     }, 2500);
   };
@@ -378,10 +384,48 @@ const CartMain = () => {
     return Math.round((subtotal * couponDiscountPercent) / 100);
   }, [subtotal, couponDiscountPercent]);
 
-  // Final calculated payable total
+  // GST & IGST tax breakdown calculated proportionally after coupon discount
+  const taxBreakdown = useMemo(() => {
+    const discountRatio =
+      subtotal > 0 ? Math.max(0, subtotal - discountAmount) / subtotal : 1;
+
+    const totals = selectedProducts.reduce(
+      (acc, item) => {
+        const lineNet =
+          Number(item.price || 0) * Number(item.quantity || 1) * discountRatio;
+        const gstRate = Math.max(0, Number(item.gst || 0));
+        const igstRate = Math.max(0, Number(item.igst || 0));
+        if (gstRate > 0) acc.gstRates.add(gstRate);
+        if (igstRate > 0) acc.igstRates.add(igstRate);
+        acc.gst += (lineNet * gstRate) / 100;
+        acc.igst += (lineNet * igstRate) / 100;
+        return acc;
+      },
+      { gst: 0, igst: 0, gstRates: new Set(), igstRates: new Set() }
+    );
+
+    const gstAmount = Math.round(totals.gst * 100) / 100;
+    const igstAmount = Math.round(totals.igst * 100) / 100;
+    const totalTax = Math.round((gstAmount + igstAmount) * 100) / 100;
+
+    return {
+      gstAmount,
+      igstAmount,
+      totalTax,
+      gstRates: [...totals.gstRates],
+      igstRates: [...totals.igstRates],
+    };
+  }, [selectedProducts, subtotal, discountAmount]);
+
+  const { gstAmount, igstAmount, totalTax, gstRates, igstRates } = taxBreakdown;
+
+  // Final calculated payable total (Subtotal - Coupon Discount + GST + IGST)
   const finalTotal = useMemo(() => {
-    return Math.max(0, subtotal - discountAmount);
-  }, [subtotal, discountAmount]);
+    return Math.max(
+      0,
+      Math.round((subtotal - discountAmount + totalTax) * 100) / 100
+    );
+  }, [subtotal, discountAmount, totalTax]);
 
   // Handle Apply Coupon
   const handleApplyCoupon = (event) => {
@@ -420,6 +464,8 @@ const CartMain = () => {
 
   // Checkout / Order placement with Razorpay Payment Gateway
   const handleCheckout = async () => {
+    if (paymentLoading) return;
+
     // 1. If not logged in -> redirect to login page
     const userStr = localStorage.getItem("rhinco_user");
     let currentUser = null;
@@ -436,9 +482,24 @@ const CartMain = () => {
       return;
     }
 
-    // 2. Validate selected products
+    // 2. Validate selected products & positive payable amount
     if (selectedProducts.length === 0) {
       showToast("Please select at least one product to checkout");
+      return;
+    }
+
+    if (finalTotal <= 0) {
+      showToast("Order total must be greater than ₹0 to proceed with checkout");
+      return;
+    }
+
+    const outOfStockItem = selectedProducts.find(
+      (item) => Number(item.stockQuantity ?? 1) <= 0
+    );
+    if (outOfStockItem) {
+      showToast(
+        `"${outOfStockItem.name || outOfStockItem.title}" is currently Out of Stock. Deselect it to continue.`
+      );
       return;
     }
 
@@ -449,8 +510,44 @@ const CartMain = () => {
       return;
     }
 
+    // Helper to persist failed or incomplete checkout attempts for Admin Users visibility
+    const persistCheckoutAttempt = async ({
+      razorpayOrderId = "",
+      razorpayPaymentId = "",
+      paymentStatus = "pending",
+      failureReason = "",
+      failureCode = "",
+    }) => {
+      try {
+        await fetch(`${ORDERS_API}/payment-attempt`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            razorpayOrderId,
+            razorpayPaymentId,
+            paymentStatus,
+            failureReason,
+            failureCode,
+            items: selectedProducts,
+            deliveryAddress,
+            subtotal,
+            discount: discountAmount,
+            gstAmount,
+            igstAmount,
+            taxAmount: totalTax,
+            coupon: appliedCoupon,
+            totalAmount: finalTotal,
+            user: currentUser,
+          }),
+        });
+      } catch (logErr) {
+        console.warn("Could not log payment attempt:", logErr);
+      }
+    };
+
     // 4. Initiate Razorpay payment
     setPaymentLoading(true);
+    let activeRzpOrderId = "";
 
     try {
       // Create order on backend
@@ -461,15 +558,25 @@ const CartMain = () => {
           amount: finalTotal,
           currency: "INR",
           receipt: `rcpt_${Date.now()}`,
+          items: selectedProducts,
         }),
       });
 
-      const data = await res.json();
-      if (!res.ok || !data.success || !data.order) {
-        throw new Error(data.message || "Failed to initialize Razorpay checkout");
+      const data = await parseApiResponse(res, "Failed to initialize Razorpay checkout");
+      if (!data?.order) {
+        throw new Error("Payment gateway order object missing in server response");
       }
 
       const { order: rzpOrder, keyId } = data;
+      activeRzpOrderId = rzpOrder.id || "";
+
+      // Record checkout initiation right away so even sudden tab close shows as unpaid/not done
+      persistCheckoutAttempt({
+        razorpayOrderId: activeRzpOrderId,
+        paymentStatus: "pending",
+        failureReason: "Checkout started — payment not completed yet",
+        failureCode: "PAYMENT_PENDING",
+      });
 
       // Verification handler called upon payment success
       const handleSuccessfulPayment = async (response) => {
@@ -489,16 +596,19 @@ const CartMain = () => {
               deliveryAddress: deliveryAddress,
               subtotal: subtotal,
               discount: discountAmount,
+              gstAmount: gstAmount,
+              igstAmount: igstAmount,
+              taxAmount: totalTax,
               coupon: appliedCoupon,
               totalAmount: finalTotal,
               user: currentUser,
             }),
           });
 
-          const verifyData = await verifyRes.json();
-          if (!verifyRes.ok || !verifyData.success) {
-            throw new Error(verifyData.message || "Payment verification failed on server");
-          }
+          const verifyData = await parseApiResponse(
+            verifyRes,
+            "Payment verification failed on server"
+          );
 
           const confirmedOrder = verifyData.data;
 
@@ -521,7 +631,15 @@ const CartMain = () => {
           showToast(`✓ Payment Successful! Order #${confirmedOrder.orderId} confirmed.`);
         } catch (verifyErr) {
           console.error("Verification error:", verifyErr);
-          showToast(verifyErr.message || "Payment verification failed");
+          const explained = explainError(verifyErr, "Payment verification failed");
+          await persistCheckoutAttempt({
+            razorpayOrderId: response.razorpay_order_id || activeRzpOrderId,
+            razorpayPaymentId: response.razorpay_payment_id || "",
+            paymentStatus: "failed",
+            failureReason: `${explained.message}${explained.why ? ` (${explained.why})` : ""}`,
+            failureCode: explained.code || "VERIFICATION_FAILED",
+          });
+          showToast(`${explained.message} — ${explained.why}`);
           setPaymentLoading(false);
         }
       };
@@ -532,12 +650,11 @@ const CartMain = () => {
       if (scriptLoaded && window.Razorpay) {
         // Configure live Razorpay popup options
         const options = {
-          key: keyId || "rzp_test_TppGgVggUkbJv4",
+          key: keyId || import.meta.env.VITE_RAZORPAY_KEY_ID,
           amount: rzpOrder.amount,
           currency: rzpOrder.currency || "INR",
           name: "Rhinco Agro Equipments",
           description: `Order Payment for ${selectedProducts.length} Equipment Product(s)`,
-          image: "https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=120&q=80",
           order_id: rzpOrder.id,
           handler: handleSuccessfulPayment,
           prefill: {
@@ -555,7 +672,13 @@ const CartMain = () => {
           modal: {
             ondismiss: function () {
               setPaymentLoading(false);
-              showToast("Payment window closed. You can retry checkout anytime.");
+              persistCheckoutAttempt({
+                razorpayOrderId: activeRzpOrderId,
+                paymentStatus: "pending",
+                failureReason: "Customer closed payment window before completing payment",
+                failureCode: "PAYMENT_NOT_DONE",
+              });
+              showToast("Payment window closed before completion. You can retry checkout anytime.");
             },
           },
         };
@@ -563,24 +686,43 @@ const CartMain = () => {
         const razorpayInstance = new window.Razorpay(options);
         razorpayInstance.on("payment.failed", function (response) {
           setPaymentLoading(false);
-          showToast(
-            `Payment failed: ${response.error?.description || "Transaction declined"}`
-          );
+          const failDesc =
+            response.error?.description ||
+            response.error?.reason ||
+            "Transaction declined by payment gateway";
+          persistCheckoutAttempt({
+            razorpayOrderId:
+              response.error?.metadata?.order_id || activeRzpOrderId,
+            razorpayPaymentId: response.error?.metadata?.payment_id || "",
+            paymentStatus: "failed",
+            failureReason: failDesc,
+            failureCode: response.error?.code || "PAYMENT_FAILED",
+          });
+          showToast(`Payment failed: ${failDesc}`);
         });
 
         razorpayInstance.open();
       } else {
-        // Fallback for offline/DNS restricted networks: simulated test payment with test key
-        showToast("Processing payment via Razorpay Test Key (rzp_test_TppGgVggUkbJv4)...");
-        await handleSuccessfulPayment({
-          razorpay_order_id: rzpOrder.id,
-          razorpay_payment_id: `pay_test_${Date.now()}`,
-          razorpay_signature: "test_signature",
+        // If Razorpay checkout script failed to load (e.g., offline), surface clear error & log failed attempt
+        showToast("Payment gateway could not be loaded. Check your connection and retry.");
+        setPaymentLoading(false);
+        await persistCheckoutAttempt({
+          razorpayOrderId: activeRzpOrderId,
+          paymentStatus: "failed",
+          failureReason: "Razorpay Checkout SDK script failed to load",
+          failureCode: "GATEWAY_SCRIPT_LOAD_FAILED",
         });
       }
     } catch (err) {
       console.error("Razorpay initiation error:", err);
-      showToast(err.message || "Failed to initiate payment gateway");
+      const explained = explainError(err, "Payment gateway failed");
+      await persistCheckoutAttempt({
+        razorpayOrderId: activeRzpOrderId,
+        paymentStatus: "failed",
+        failureReason: `${explained.message}${explained.why ? ` (${explained.why})` : ""}`,
+        failureCode: explained.code || "GATEWAY_INIT_FAILED",
+      });
+      showToast(`${explained.message} — ${explained.why}`);
       setPaymentLoading(false);
     }
   };
@@ -952,6 +1094,21 @@ const CartMain = () => {
                     <div className="cartProductPrice">
                       {formatPrice(item.price)}
                     </div>
+
+                    {(Number(item.gst || 0) > 0 || Number(item.igst || 0) > 0) && (
+                      <div className="cartProductTaxRow">
+                        {Number(item.gst || 0) > 0 && (
+                          <span className="cartProductTaxChip">
+                            GST {Number(item.gst)}% ({formatPrice((itemTotal * Number(item.gst)) / 100)})
+                          </span>
+                        )}
+                        {Number(item.igst || 0) > 0 && (
+                          <span className="cartProductTaxChip">
+                            IGST {Number(item.igst)}% ({formatPrice((itemTotal * Number(item.igst)) / 100)})
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {/* QUANTITY */}
@@ -1054,15 +1211,26 @@ const CartMain = () => {
                 </div>
               )}
 
-              <div className="cartSummaryRow cartShippingRow">
-                <span>Farm Delivery / Shipping</span>
-                <span className="cartFreeShipping">FREE Delivery</span>
+              <div className="cartSummaryRow">
+                <span>
+                  GST{gstRates.length > 0 ? ` (${gstRates.join(" / ")}%)` : ""}
+                </span>
+                <strong>{formatPrice(gstAmount)}</strong>
               </div>
 
-              <div className="cartSummaryRow">
-                <span>GST &amp; Taxes</span>
-                <span style={{ color: "#64748b" }}>Included</span>
+              <div className="cartSummaryRow cartShippingRow">
+                <span>
+                  IGST{igstRates.length > 0 ? ` (${igstRates.join(" / ")}%)` : ""}
+                </span>
+                <strong>{formatPrice(igstAmount)}</strong>
               </div>
+
+              {totalTax > 0 && (
+                <div className="cartSummaryRow">
+                  <span>Total Tax (GST + IGST)</span>
+                  <strong style={{ color: "#166534" }}>{formatPrice(totalTax)}</strong>
+                </div>
+              )}
             </div>
 
             {/* COUPON FORM */}
@@ -1149,7 +1317,7 @@ const CartMain = () => {
                 <Truck size={21} />
                 <div>
                   <strong>Doorstep Delivery</strong>
-                  <span>Free shipment directly to your farm</span>
+                  <span>Pan-India shipment directly to your farm</span>
                 </div>
               </div>
 

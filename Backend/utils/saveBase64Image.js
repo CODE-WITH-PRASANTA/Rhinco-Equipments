@@ -93,7 +93,8 @@ const saveBase64Image = async (input, prefix = 'img', folder = '') => {
         const filePath = path.join(targetDir, filename);
 
         await sharp(buffer)
-          .webp({ quality: 85, effort: 4 })
+          .resize({ width: 1200, height: 1200, fit: 'inside', withoutEnlargement: true })
+          .webp({ quality: 80, effort: 4 })
           .toFile(filePath);
 
         return `${urlPrefix}/${filename}`;

@@ -10,9 +10,11 @@ import {
 } from "lucide-react";
 import "./AgriMachinery.css";
 import { resolveImageUrl, toMachinerySlug } from "../../utils/helpers";
+
+const API_URL = import.meta.env.VITE_API_URL;
+import { cachedFetchJson } from "../../utils/apiCache";
 import MachineryEnquiryModal from "../Common/MachineryEnquiryModal";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 const MACHINERY_API = `${API_URL}/machinery`;
 
 const AgriMachinery = ({ onContactDealer }) => {
@@ -27,9 +29,14 @@ const AgriMachinery = ({ onContactDealer }) => {
     const fetchMachinery = async () => {
       try {
         setLoading(true);
-        const res = await fetch(MACHINERY_API);
-        const data = await res.json();
-        if (res.ok && data.success && Array.isArray(data.data)) {
+        const data = await cachedFetchJson(MACHINERY_API, {
+          onRevalidate: (fresh) => {
+            if (isMounted && fresh?.success && Array.isArray(fresh.data)) {
+              setMachineryProducts(fresh.data);
+            }
+          },
+        });
+        if (data?.success && Array.isArray(data.data)) {
           if (isMounted) {
             setMachineryProducts(data.data);
           }

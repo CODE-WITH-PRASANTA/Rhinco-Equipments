@@ -20,7 +20,10 @@ import {
   FiFileText,
 } from "react-icons/fi";
 import "./ProductOrders.css";
-import { API_URL, BACKEND_URL, resolveImageUrl } from "../../utils/apiConfig";
+import { parseApiResponse, formatErrorNotice } from "../../utils/errorHandler";
+import { resolveImageUrl, notifyDashboardSync } from "../../utils/helpers";
+
+const API_URL = import.meta.env.VITE_API_URL;
 
 const ORDERS_API = `${API_URL}/orders`;
 
@@ -62,16 +65,14 @@ const ProductOrders = () => {
     setLoading(true);
     try {
       const res = await fetch(ORDERS_API);
-      const data = await res.json();
-      if (res.ok && data.success && Array.isArray(data.data)) {
+      const data = await parseApiResponse(res, "Failed to load orders");
+      if (Array.isArray(data?.data)) {
         // Strict filter: ONLY successful paid orders
         setOrders(data.data.filter((o) => o.paymentStatus === "paid"));
-      } else {
-        setNotice(data.message || "Failed to load orders");
       }
     } catch (err) {
       console.error("Error loading orders:", err);
-      setNotice("Could not connect to backend server on port 5000.");
+      setNotice(formatErrorNotice(err, "Could not load orders"));
     } finally {
       setLoading(false);
     }
@@ -90,22 +91,19 @@ const ProductOrders = () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: newStatus, ...extraData }),
       });
-      const data = await res.json();
-      if (res.ok && data.success) {
-        setOrders((prev) =>
-          prev.map((o) => (o.orderId === orderId || o._id === orderId ? data.data : o))
-        );
-        if (selectedOrder && (selectedOrder.orderId === orderId || selectedOrder._id === orderId)) {
-          setSelectedOrder(data.data);
-        }
-        setNotice(`Order #${orderId} status updated to ${newStatus}`);
-        setTimeout(() => setNotice(""), 3000);
-      } else {
-        alert(data.message || "Could not update order status");
+      const data = await parseApiResponse(res, "Could not update order status");
+      setOrders((prev) =>
+        prev.map((o) => (o.orderId === orderId || o._id === orderId ? data.data : o))
+      );
+      if (selectedOrder && (selectedOrder.orderId === orderId || selectedOrder._id === orderId)) {
+        setSelectedOrder(data.data);
       }
+      setNotice(`Order #${orderId} status updated to ${newStatus}`);
+      notifyDashboardSync("orders");
+      setTimeout(() => setNotice(""), 3000);
     } catch (err) {
       console.error("Status update error:", err);
-      alert("Error updating order status");
+      setNotice(formatErrorNotice(err, "Could not update order status"));
     } finally {
       setUpdatingId(null);
     }
@@ -445,7 +443,7 @@ const ProductOrders = () => {
                             {(order.items || []).slice(0, 3).map((item, idx) => (
                               <img
                                 key={idx}
-                                src={resolveImageUrl(item.image, "https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=100&q=80")}
+                                src={resolveImageUrl(item.image)}
                                 alt={item.title}
                                 className="ProductOrders-itemThumb"
                                 title={`${item.title} (Qty: ${item.quantity})`}
@@ -722,7 +720,7 @@ const ProductOrders = () => {
                   {(selectedOrder.items || []).map((item, idx) => (
                     <div key={idx} className="ProductOrders-modalItemRow">
                       <img
-                        src={resolveImageUrl(item.image, "https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=120&q=80")}
+                        src={resolveImageUrl(item.image)}
                         alt={item.title}
                         className="ProductOrders-modalItemImg"
                       />
@@ -756,8 +754,12 @@ const ProductOrders = () => {
                   </div>
                 )}
                 <div className="ProductOrders-billingRow">
-                  <span>Farm Delivery / Shipping:</span>
-                  <span style={{ color: "#166534", fontWeight: 700 }}>FREE Delivery</span>
+                  <span>GST:</span>
+                  <span>{formatINR(selectedOrder.gstAmount || 0)}</span>
+                </div>
+                <div className="ProductOrders-billingRow">
+                  <span>IGST:</span>
+                  <span>{formatINR(selectedOrder.igstAmount || 0)}</span>
                 </div>
                 <div className="ProductOrders-billingRow total">
                   <strong>Total Amount Paid:</strong>
@@ -1118,8 +1120,22 @@ const ProductOrders = () => {
                     padding: "4px 0",
                   }}
                 >
-                  <span style={{ color: "#64748b" }}>Farm Freight / Delivery:</span>
-                  <span style={{ color: "#166534", fontWeight: 700 }}>FREE (Complimentary)</span>
+                  <span style={{ color: "#64748b" }}>GST:</span>
+                  <span style={{ fontWeight: 700 }}>
+                    ₹{Number(selectedOrder.gstAmount || 0).toLocaleString("en-IN")}
+                  </span>
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    padding: "4px 0",
+                  }}
+                >
+                  <span style={{ color: "#64748b" }}>IGST:</span>
+                  <span style={{ fontWeight: 700 }}>
+                    ₹{Number(selectedOrder.igstAmount || 0).toLocaleString("en-IN")}
+                  </span>
                 </div>
                 <div
                   style={{

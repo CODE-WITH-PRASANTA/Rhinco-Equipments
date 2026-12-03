@@ -12,9 +12,10 @@ import {
   Share2,
 } from "lucide-react";
 import "./BlogMain.css";
-import { resolveImageUrl } from "../../utils/helpers";
+import { resolveImageUrl, NO_IMAGE_PLACEHOLDER } from "../../utils/helpers";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const API_URL = import.meta.env.VITE_API_URL;
+
 const BLOGS_API = `${API_URL}/blogs`;
 
 const BlogMain = () => {
@@ -207,7 +208,7 @@ const BlogMain = () => {
                   <div className="BlogMain-card-media">
                     <Link to={`/blog/${postSlug}`} tabIndex={-1}>
                       <img
-                        src={resolveImageUrl(post.image, "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=800&q=80")}
+                        src={resolveImageUrl(post.image, NO_IMAGE_PLACEHOLDER)}
                         alt={post.title}
                         className="BlogMain-card-img"
                         loading="lazy"

@@ -77,6 +77,8 @@ export const CartProvider = ({ children }) => {
           image: primaryImage,
           category: product.category || "General",
           stockQuantity: product.stockQuantity ?? 10,
+          gst: Number(product.gst || 0),
+          igst: Number(product.igst || 0),
           quantity: qtyToAdd,
         };
         updated = [...prevItems, newItem];
@@ -416,7 +418,7 @@ const defaultCartContext = {
 export const useCart = () => {
   const context = useContext(CartContext);
   if (!context) {
-    console.warn("useCart was used outside of <CartProvider>. Fallback dummy context returned to prevent breakpoint.");
+    console.warn("useCart was used outside of <CartProvider>. Empty cart context returned.");
     return defaultCartContext;
   }
   return context;
@@ -436,7 +438,7 @@ const defaultWishlistContext = {
 export const useWishlist = () => {
   const context = useContext(WishlistContext);
   if (!context) {
-    console.warn("useWishlist was used outside of <WishlistProvider>. Fallback dummy context returned to prevent breakpoint.");
+    console.warn("useWishlist was used outside of <WishlistProvider>. Empty wishlist context returned.");
     return defaultWishlistContext;
   }
   return context;

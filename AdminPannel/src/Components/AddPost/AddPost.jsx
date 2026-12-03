@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, Link } from "react-router-dom";
+import { Editor } from "@tinymce/tinymce-react";
 import {
   Package,
   UploadCloud,
@@ -9,7 +10,6 @@ import {
   DollarSign,
   Box,
   Building2,
-  Star,
   CheckCircle2,
   Save,
   Percent,
@@ -23,11 +23,14 @@ import {
   AlertCircle,
   ExternalLink,
   Eye,
-  Check,
+  Star,
 } from "lucide-react";
 
 import "./AddPost.css";
-import { API_URL, BACKEND_URL, resolveImageUrl } from "../../utils/apiConfig";
+import { parseApiResponse, formatErrorNotice } from "../../utils/errorHandler";
+import { resolveImageUrl, notifyDashboardSync } from "../../utils/helpers";
+
+const API_URL = import.meta.env.VITE_API_URL;
 
 const PRODUCTS_API = `${API_URL}/products`;
 const CATEGORIES_API = `${API_URL}/categories`;
@@ -47,10 +50,7 @@ const uploadImageFile = async (file) => {
     body: formData,
   });
 
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data.success) {
-    throw new Error(data.message || "Failed to upload image to server.");
-  }
+  const data = await parseApiResponse(res, "Failed to upload image to server");
   return data.url;
 };
 
@@ -60,6 +60,8 @@ const createEmptyForm = () => ({
   companyName: "Rhinco",
   price: "",
   discount: "0",
+  gst: "0",
+  igst: "0",
   stockQuantity: "10",
   description: "",
   bestSeller: false,
@@ -140,6 +142,8 @@ const AddPost = () => {
       companyName: product.companyName || product.brand || "Rhinco",
       price: String(product.price || product.oldPrice || ""),
       discount: String(product.discount !== undefined ? product.discount : "0"),
+      gst: String(product.gst !== undefined ? product.gst : "0"),
+      igst: String(product.igst !== undefined ? product.igst : "0"),
       stockQuantity: String(product.stockQuantity !== undefined ? product.stockQuantity : "10"),
       description: product.description || "",
       bestSeller: Boolean(product.bestSeller),
@@ -323,7 +327,11 @@ const AddPost = () => {
       setNotice({ type: "error", text: "Please enter brand or company name." });
       return;
     }
-    if (!form.description.trim()) {
+    const plainDesc = (form.description || "")
+      .replace(/<[^>]*>/g, " ")
+      .replace(/&nbsp;/g, " ")
+      .trim();
+    if (!plainDesc) {
       setNotice({ type: "error", text: "Please provide product description." });
       return;
     }
@@ -331,6 +339,13 @@ const AddPost = () => {
     const numPrice = Number(form.price);
     if (isNaN(numPrice) || numPrice <= 0) {
       setNotice({ type: "error", text: "Please enter a valid positive price." });
+      return;
+    }
+
+    const numGst = Number(form.gst) || 0;
+    const numIgst = Number(form.igst) || 0;
+    if (numGst < 0 || numGst > 100 || numIgst < 0 || numIgst > 100) {
+      setNotice({ type: "error", text: "GST and IGST must be between 0% and 100%." });
       return;
     }
 
@@ -345,6 +360,8 @@ const AddPost = () => {
       price: numPrice,
       discount: Number(form.discount) || 0,
       finalPrice: finalPrice,
+      gst: numGst,
+      igst: numIgst,
       stockQuantity: Number(form.stockQuantity) || 1,
       bestSeller: Boolean(form.bestSeller),
       images: readyUrls,
@@ -362,12 +379,10 @@ const AddPost = () => {
         body: JSON.stringify(payload),
       });
 
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.message || "Failed to save product in database.");
-      }
+      const data = await parseApiResponse(res, "Failed to save product in database");
 
       setCreatedProduct(data.data);
+      notifyDashboardSync("products");
       setNotice({
         type: "success",
         text: editingId
@@ -382,7 +397,7 @@ const AddPost = () => {
       console.error("Submission failed:", err);
       setNotice({
         type: "error",
-        text: err.message || "An unexpected error occurred while saving.",
+        text: formatErrorNotice(err, "Could not save product"),
       });
     } finally {
       setIsSubmitting(false);
@@ -433,9 +448,9 @@ const AddPost = () => {
             <AlertCircle size={18} />
           )}
           <span>{notice.text}</span>
-          {createdProduct && (
+          {createdProduct && import.meta.env.VITE_FRONTEND_URL && (
             <a
-              href={`http://localhost:5173/products`}
+              href={`${import.meta.env.VITE_FRONTEND_URL}/products`}
               target="_blank"
               rel="noopener noreferrer"
               className="AddPost-viewLiveBtn"
@@ -528,13 +543,38 @@ const AddPost = () => {
 
               <div className="AddPost-field">
                 <label>Product Description *</label>
-                <textarea
-                  rows={5}
-                  required
-                  placeholder="Enter detailed description, key technical benefits, compatibility, and packaging contents..."
-                  value={form.description}
-                  onChange={(e) => updateField("description", e.target.value)}
-                />
+                <div className="AddPost-editorWrapper">
+                  <Editor
+                    apiKey={import.meta.env.VITE_TINYMCE_API_KEY}
+                    value={form.description}
+                    onEditorChange={(content) => updateField("description", content)}
+                    init={{
+                      height: 300,
+                      menubar: false,
+                      plugins: [
+                        "advlist",
+                        "autolink",
+                        "lists",
+                        "link",
+                        "charmap",
+                        "preview",
+                        "searchreplace",
+                        "visualblocks",
+                        "code",
+                        "table",
+                        "wordcount",
+                      ],
+                      toolbar:
+                        "undo redo | blocks | bold italic underline | " +
+                        "forecolor backcolor | alignleft aligncenter alignright | " +
+                        "bullist numlist outdent indent | table link | removeformat",
+                      content_style:
+                        "body { font-family: Inter, Segoe UI, sans-serif; font-size: 14px; color: #0f172a; line-height: 1.6; padding: 10px; }",
+                      placeholder:
+                        "Enter detailed description, key technical benefits, compatibility, and packaging contents...",
+                    }}
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -547,7 +587,7 @@ const AddPost = () => {
               </div>
               <div>
                 <h3>Pricing & Stock</h3>
-                <p>Regular price, discount %, and quantity</p>
+                <p>Regular price, discount %, GST / IGST %, and quantity</p>
               </div>
             </div>
 
@@ -592,6 +632,65 @@ const AddPost = () => {
                 </div>
               </div>
 
+              {/* GST & IGST INPUTS */}
+              <div className="AddPost-row">
+                <div className="AddPost-field">
+                  <label>
+                    <Percent size={14} />
+                    <span>GST (%)</span>
+                  </label>
+                  <div className="AddPost-inputWithPrefix">
+                    <span>%</span>
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="any"
+                      placeholder="e.g. 18"
+                      value={form.gst}
+                      onChange={(e) => updateField("gst", e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div className="AddPost-field">
+                  <label>
+                    <Percent size={14} />
+                    <span>IGST (%)</span>
+                  </label>
+                  <div className="AddPost-inputWithPrefix">
+                    <span>%</span>
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="any"
+                      placeholder="e.g. 18"
+                      value={form.igst}
+                      onChange={(e) => updateField("igst", e.target.value)}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {(Number(form.gst) > 0 || Number(form.igst) > 0) && (
+                <div className="AddPost-taxSummary">
+                  <span>
+                    <strong>Tax Summary on Customer Price (₹ {finalPrice.toLocaleString("en-IN")}):</strong>
+                  </span>
+                  {Number(form.gst) > 0 && (
+                    <span className="AddPost-taxChip">
+                      GST ({form.gst}%): ₹ {((finalPrice * Number(form.gst)) / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+                    </span>
+                  )}
+                  {Number(form.igst) > 0 && (
+                    <span className="AddPost-taxChip">
+                      IGST ({form.igst}%): ₹ {((finalPrice * Number(form.igst)) / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+                    </span>
+                  )}
+                </div>
+              )}
+
               <div className="AddPost-row">
                 <div className="AddPost-field">
                   <label>Stock Quantity Available *</label>
@@ -605,23 +704,38 @@ const AddPost = () => {
                   />
                 </div>
 
-                <div className="AddPost-field AddPost-field--checkbox">
-                  <label className="AddPost-checkboxLabel">
-                    <input
-                      type="checkbox"
-                      checked={form.bestSeller}
-                      onChange={(e) =>
-                        updateField("bestSeller", e.target.checked)
-                      }
-                    />
-                    <div className="AddPost-checkboxBox">
-                      {form.bestSeller && <Check size={14} />}
+                <div className="AddPost-field AddPost-field--toggle">
+                  <label>Best Seller Visibility</label>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={Boolean(form.bestSeller)}
+                    aria-label="Toggle Best Seller status"
+                    className={`AddPost-toggleCard ${
+                      form.bestSeller ? "is-active" : ""
+                    }`}
+                    onClick={() => updateField("bestSeller", !form.bestSeller)}
+                  >
+                    <div className="AddPost-toggleText">
+                      <strong>
+                        <Star size={14} className="AddPost-toggleStar" />
+                        <span>
+                          {form.bestSeller
+                            ? "Best Seller Enabled"
+                            : "Mark as Best Seller"}
+                        </span>
+                      </strong>
+                      <p>
+                        {form.bestSeller
+                          ? 'Displays the gold "Best Seller" badge on storefront cards'
+                          : "Toggle on to feature this product as a Best Seller"}
+                      </p>
                     </div>
-                    <div>
-                      <strong>Mark as Featured / Best Seller</strong>
-                      <p>Displays a gold "Best Seller" badge on the product card</p>
-                    </div>
-                  </label>
+
+                    <span className="AddPost-toggleSwitch" aria-hidden="true">
+                      <span className="AddPost-toggleThumb" />
+                    </span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -789,13 +903,6 @@ const AddPost = () => {
                   {form.title || "Product Title Goes Here..."}
                 </h4>
 
-                <div className="AddPost-mockRating">
-                  {[1, 2, 3, 4, 5].map((s) => (
-                    <Star key={s} size={12} fill="#f59e0b" color="#f59e0b" />
-                  ))}
-                  <span>4.8 (12 Reviews)</span>
-                </div>
-
                 <div className="AddPost-mockPriceRow">
                   <div>
                     <span className="AddPost-mockFinalPrice">
@@ -811,6 +918,13 @@ const AddPost = () => {
                     {Number(form.stockQuantity) > 0 ? "In Stock" : "Out of Stock"}
                   </span>
                 </div>
+
+                {(Number(form.gst) > 0 || Number(form.igst) > 0) && (
+                  <div className="AddPost-mockTaxRow">
+                    {Number(form.gst) > 0 && <span>GST {form.gst}%</span>}
+                    {Number(form.igst) > 0 && <span>IGST {form.igst}%</span>}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -827,7 +941,8 @@ const AddPost = () => {
                   <strong>Database:</strong> Relative path <code>/uploads/product/...</code> stored in MongoDB.
                 </li>
                 <li>
-                  <strong>Real-time Sync:</strong> Saved products appear immediately on <code>http://localhost:5173/products</code>.
+                  <strong>Real-time Sync:</strong> Saved products appear immediately on{" "}
+                  <code>{import.meta.env.VITE_FRONTEND_URL}/products</code>.
                 </li>
               </ul>
             </div>

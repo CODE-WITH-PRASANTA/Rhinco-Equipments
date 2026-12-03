@@ -2,11 +2,10 @@ import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./GoogleAuthButton.css";
 
-const GOOGLE_CLIENT_ID =
-  import.meta.env.VITE_GOOGLE_CLIENT_ID ||
-  "1070313248799-q3r7khugifnf6rr69nh7uhpmucaeurq0.apps.googleusercontent.com";
+const API_URL = import.meta.env.VITE_API_URL;
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+
 const GOOGLE_AUTH_API = `${API_URL}/auth/google`;
 
 const GoogleAuthButton = ({
@@ -151,26 +150,11 @@ const GoogleAuthButton = ({
             if (tokenResponse && tokenResponse.access_token) {
               setLoading(true);
               try {
-                // Fetch user info with access token
-                const userRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
-                  headers: { Authorization: `Bearer ${tokenResponse.access_token}` },
-                });
-                const userInfo = await userRes.json();
-                if (userInfo && userInfo.email) {
-                  await sendToBackend({
-                    userInfo: {
-                      email: userInfo.email,
-                      name: userInfo.name,
-                      picture: userInfo.picture,
-                      googleId: userInfo.sub,
-                    },
-                  });
-                } else {
-                  throw new Error("Could not retrieve Google profile details.");
-                }
+                // Send verified OAuth access token to server so backend validates identity with Google directly
+                await sendToBackend({ accessToken: tokenResponse.access_token });
               } catch (fetchErr) {
                 console.error("Token userinfo error:", fetchErr);
-                setLocalError("Could not retrieve Google user profile.");
+                setLocalError("Could not complete Google authentication.");
                 setLoading(false);
               }
             } else if (tokenResponse.error) {

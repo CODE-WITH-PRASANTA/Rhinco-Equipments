@@ -1,14 +1,15 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import "./MacineryEquipmentCards.css";
-import { toMachinerySlug, resolveImageUrl } from "../../utils/helpers";
+import { toMachinerySlug, resolveImageUrl, NO_IMAGE_PLACEHOLDER } from "../../utils/helpers";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const API_URL = import.meta.env.VITE_API_URL;
+import { cachedFetchJson } from "../../utils/apiCache";
+
 const MACHINERY_API = `${API_URL}/machinery`;
 const ENQUIRIES_API = `${API_URL}/enquiries`;
 
-const fallbackImg =
-  "https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=600&q=80";
+const fallbackImg = NO_IMAGE_PLACEHOLDER;
 
 const states = [
   "Odisha",
@@ -68,9 +69,14 @@ const MacineryEquipmentCards = () => {
     const fetchMachinery = async () => {
       try {
         setLoading(true);
-        const res = await fetch(MACHINERY_API);
-        const data = await res.json();
-        if (res.ok && data.success && Array.isArray(data.data)) {
+        const data = await cachedFetchJson(MACHINERY_API, {
+          onRevalidate: (fresh) => {
+            if (isMounted && fresh?.success && Array.isArray(fresh.data)) {
+              setMachinery(fresh.data);
+            }
+          },
+        });
+        if (data?.success && Array.isArray(data.data)) {
           if (isMounted) setMachinery(data.data);
         }
       } catch (err) {

@@ -1,5 +1,6 @@
 // Blog API Endpoints & Dynamic Database Helpers
-import { API_URL, BACKEND_URL } from "../../utils/apiConfig";
+const API_URL = import.meta.env.VITE_API_URL;
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
 export const API_BASE_URL = BACKEND_URL;
 export const BLOGS_API = `${API_URL}/blogs`;

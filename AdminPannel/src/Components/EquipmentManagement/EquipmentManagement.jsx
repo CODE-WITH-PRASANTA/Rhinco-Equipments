@@ -28,7 +28,9 @@ import {
 } from "react-icons/fi";
 
 import "./EquipmentManagement.css";
-import { API_URL, BACKEND_URL, resolveImageUrl } from "../../utils/apiConfig";
+import { resolveImageUrl, notifyDashboardSync } from "../../utils/helpers";
+
+const API_URL = import.meta.env.VITE_API_URL;
 
 const MACHINERY_API = `${API_URL}/machinery`;
 
@@ -360,6 +362,7 @@ const EquipmentManagement = () => {
       }
 
       showNotice("Equipment post deleted successfully from database.");
+      notifyDashboardSync("machinery");
       await loadEquipment();
 
       if (selectedEquipment && getItemId(selectedEquipment) === deleteId) {
@@ -393,6 +396,7 @@ const EquipmentManagement = () => {
       }
 
       showNotice(`Equipment status changed to ${nextStatus}.`);
+      notifyDashboardSync("machinery");
       await loadEquipment();
 
       if (selectedEquipment && getItemId(selectedEquipment) === id) {
