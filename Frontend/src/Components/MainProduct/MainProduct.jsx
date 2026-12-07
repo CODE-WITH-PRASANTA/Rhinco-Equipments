@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import "./MainProduct.css";
 import { useCart, useWishlist } from "../../context/CartWishlistContext";
-import { resolveImageUrl, toProductSlug, calculateProductTaxPricing } from "../../utils/helpers";
+import { resolveImageUrl, toProductSlug, calculateProductTaxPricing, stripHtmlToText } from "../../utils/helpers";
 
 const API_URL = import.meta.env.VITE_API_URL;
 import { cachedFetchJson } from "../../utils/apiCache";
@@ -171,7 +171,7 @@ const MainProduct = () => {
   const filteredProducts = useMemo(() => {
     let list = allProducts.filter((product) => {
       const name = (product.name || product.title || "").toLowerCase();
-      const desc = (product.description || "").toLowerCase();
+      const desc = stripHtmlToText(product.description || "").toLowerCase();
       const cat = (product.category || "").toLowerCase();
       const brand = (product.brand || "").toLowerCase();
 

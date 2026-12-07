@@ -8,6 +8,7 @@ import React, {
   useRef,
 } from "react";
 import { cachedFetchJson } from "../utils/apiCache";
+import { stripHtmlToText } from "../utils/helpers";
 
 const API_URL = import.meta.env.VITE_API_URL;
 const CART_SYNC_URL = `${API_URL}/cart`;
@@ -96,7 +97,7 @@ const buildCartItemFromProduct = (product, quantity = 1) => {
     originalPrice,
     image: primaryImage,
     category: product.category || "General",
-    description: product.description || "",
+    description: stripHtmlToText(product.description || ""),
     stockQuantity: product.stockQuantity ?? 10,
     gst: Number(product.gst || 0),
     igst: Number(product.igst || 0),
@@ -126,7 +127,7 @@ const buildWishlistItemFromProduct = (product) => {
     oldPrice: originalPrice,
     image: primaryImage,
     category: product.category || "General",
-    description: product.description || "",
+    description: stripHtmlToText(product.description || ""),
     stockQuantity: product.stockQuantity ?? 10,
     inStock: product.stockQuantity === undefined || Number(product.stockQuantity) > 0,
     gst: Number(product.gst || 0),

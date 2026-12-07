@@ -141,9 +141,43 @@ export const calculateProductTaxPricing = (source = {}) => {
   };
 };
 
+/**
+ * Strips HTML markup (e.g. TinyMCE rich descriptions) into clean readable plain text.
+ */
+export const stripHtmlToText = (html = "") => {
+  if (!html || typeof html !== "string") return "";
+  if (!/[<>]|&[a-zA-Z0-9#]+;/.test(html)) {
+    return html.replace(/\s+/g, " ").trim();
+  }
+
+  const normalized = html
+    .replace(/<\/(li|p|div|h[1-6]|tr|blockquote)>/gi, " • ")
+    .replace(/<br\s*\/?>/gi, " ");
+
+  let text = normalized;
+  if (typeof DOMParser !== "undefined") {
+    try {
+      const doc = new DOMParser().parseFromString(normalized, "text/html");
+      text = doc.body?.textContent || normalized;
+    } catch {
+      text = normalized.replace(/<[^>]+>/g, " ");
+    }
+  } else {
+    text = normalized.replace(/<[^>]+>/g, " ");
+  }
+
+  return text
+    .replace(/\u00a0/g, " ")
+    .replace(/(?:\s*•\s*)+/g, " • ")
+    .replace(/^[\s•]+|[\s•]+$/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+};
+
 export default {
   resolveImageUrl,
   toMachinerySlug,
   toProductSlug,
   calculateProductTaxPricing,
+  stripHtmlToText,
 };

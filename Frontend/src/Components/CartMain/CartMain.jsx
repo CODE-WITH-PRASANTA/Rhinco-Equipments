@@ -22,7 +22,7 @@ import {
 
 import { useNavigate, Link } from "react-router-dom";
 import "./CartMain.css";
-import { resolveImageUrl } from "../../utils/helpers";
+import { resolveImageUrl, stripHtmlToText } from "../../utils/helpers";
 import { parseApiResponse, explainError } from "../../utils/errorHandler";
 
 const API_URL = import.meta.env.VITE_API_URL;
@@ -1112,7 +1112,7 @@ const CartMain = () => {
                     <h3>{item.name}</h3>
 
                     <p>
-                      {item.description ||
+                      {stripHtmlToText(item.description) ||
                         "Fresh verified quality implement for your daily farming needs."}
                     </p>
 

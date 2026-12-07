@@ -17,7 +17,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import "./WishlistMain.css";
 import { useWishlist, useCart, getProductId } from "../../context/CartWishlistContext";
-import { resolveImageUrl, calculateProductTaxPricing } from "../../utils/helpers";
+import { resolveImageUrl, calculateProductTaxPricing, stripHtmlToText } from "../../utils/helpers";
 
 const formatPrice = (price) =>
   Number(price || 0).toLocaleString("en-IN", {
@@ -72,7 +72,7 @@ const WishlistMain = () => {
       const search = searchTerm.toLowerCase();
 
       items = items.filter((item) =>
-        [item.name, item.category, item.description]
+        [item.name, item.category, stripHtmlToText(item.description)]
           .filter(Boolean)
           .some((value) =>
             String(value).toLowerCase().includes(search)
@@ -358,7 +358,7 @@ const WishlistMain = () => {
                       <h3>{product.name}</h3>
 
                       <p>
-                        {product.description ||
+                        {stripHtmlToText(product.description) ||
                           "A quality product selected for you."}
                       </p>
 
