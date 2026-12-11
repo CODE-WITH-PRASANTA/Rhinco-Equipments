@@ -392,6 +392,12 @@
   color: #156e39;
 }
 
+.AddPost-taxChipFinal {
+  background: #14532d;
+  border-color: #14532d;
+  color: #ffffff;
+}
+
 /* BEST SELLER TOGGLE SWITCH */
 .AddPost-field--toggle {
   justify-content: flex-end;
@@ -819,17 +825,32 @@
 
 .AddPost-mockPriceRow {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
+  gap: 8px;
   padding-top: 10px;
   border-top: 1px solid #edf3ee;
 }
 
+.AddPost-mockPriceMain {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.AddPost-mockPriceLine {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
 .AddPost-mockFinalPrice {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 800;
-  color: #195e33;
-  margin-right: 6px;
+  color: #14532d;
+  margin-right: 4px;
 }
 
 .AddPost-mockOldPrice {
@@ -837,27 +858,46 @@
   color: #93a396;
 }
 
+.AddPost-mockTaxMention {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #1d733f;
+}
+
 .AddPost-mockStockTag {
   font-size: 11px;
   font-weight: 750;
   color: #1d7a42;
+  white-space: nowrap;
 }
 
-.AddPost-mockTaxRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.AddPost-mockTaxBreakdown {
   margin-top: 10px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: #f4faf5;
+  border: 1px solid #d1e7d7;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  color: #365240;
 }
 
-.AddPost-mockTaxRow span {
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: #f0f9f2;
-  border: 1px solid #cce7d4;
-  color: #1d6d3b;
-  font-size: 10.5px;
-  font-weight: 700;
+.AddPost-mockTaxBreakRow,
+.AddPost-mockTaxBreakTotal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.AddPost-mockTaxBreakTotal {
+  margin-top: 3px;
+  padding-top: 5px;
+  border-top: 1px dashed #b9dac3;
+  color: #14532d;
+  font-weight: 800;
 }
 
 .AddPost-uploadLimitsCard {

@@ -22,7 +22,7 @@ import {
 
 import { useNavigate, Link } from "react-router-dom";
 import "./CartMain.css";
-import { resolveImageUrl } from "../../utils/helpers";
+import { resolveImageUrl, stripHtmlToText } from "../../utils/helpers";
 import { parseApiResponse, explainError } from "../../utils/errorHandler";
 
 const API_URL = import.meta.env.VITE_API_URL;
@@ -254,11 +254,11 @@ const CartMain = () => {
     showToast("Address removed successfully");
   };
 
-  // Redirect to Profile Address tab when "+ New Address" is clicked
+  // Redirect to Address form when "New Address" is clicked in Cart modal
   const handleRedirectToNewAddress = () => {
     setShowAddressModal(false);
     localStorage.setItem("rhinco_return_to_cart", "true");
-    navigate("/account?tab=address&action=new");
+    navigate("/address?action=new&from=cart");
   };
 
   // Keep all products selected by default whenever cart updates
@@ -310,8 +310,14 @@ const CartMain = () => {
     );
   };
 
-  // Increase quantity
+  // Increase quantity (capped cleanly at available stock when positive)
   const increaseQuantity = (id) => {
+    const target = cartItems.find((item) => String(getProductId(item)) === String(id));
+    const maxStock = Number(target?.stockQuantity);
+    if (Number.isFinite(maxStock) && maxStock > 0 && Number(target?.quantity || 1) >= maxStock) {
+      showToast(`Only ${maxStock} unit(s) available in stock`);
+      return;
+    }
     updateCartQuantity(id, 1);
   };
 
@@ -956,7 +962,7 @@ const CartMain = () => {
                     }}
                   >
                     <Plus size={14} />
-                    <span>+ Add / Select Address</span>
+                    <span>Add / Select Address</span>
                   </button>
                 )}
               </div>
@@ -1051,7 +1057,26 @@ const CartMain = () => {
             {cartItems.map((item) => {
               const id = getProductId(item);
               const isSelected = selectedItems.includes(id);
-              const itemTotal = Number(item.price || 0) * Number(item.quantity || 1);
+              const unitBase = Number(item.price || 0);
+              const qty = Number(item.quantity || 1);
+              const gstRate = Number(item.gst || 0);
+              const igstRate = Number(item.igst || 0);
+              const unitTax =
+                Math.round(((unitBase * (gstRate + igstRate)) / 100) * 100) / 100;
+              const unitFinalWithTax =
+                Math.round((unitBase + unitTax) * 100) / 100;
+              const itemTotal = unitBase * qty;
+              const itemTax =
+                Math.round(((itemTotal * (gstRate + igstRate)) / 100) * 100) / 100;
+              const itemFinalWithTax = Math.round((itemTotal + itemTax) * 100) / 100;
+              const taxMention =
+                gstRate > 0 && igstRate > 0
+                  ? "Incl. GST & IGST"
+                  : gstRate > 0
+                  ? "Incl. GST"
+                  : igstRate > 0
+                  ? "Incl. IGST"
+                  : "";
 
               return (
                 <div
@@ -1087,12 +1112,17 @@ const CartMain = () => {
                     <h3>{item.name}</h3>
 
                     <p>
-                      {item.description ||
+                      {stripHtmlToText(item.description) ||
                         "Fresh verified quality implement for your daily farming needs."}
                     </p>
 
                     <div className="cartProductPrice">
-                      {formatPrice(item.price)}
+                      <span>{formatPrice(unitTax > 0 ? unitFinalWithTax : unitBase)}</span>
+                      {unitTax > 0 && (
+                        <small style={{ marginLeft: "8px", fontSize: "11.5px", fontWeight: 600, color: "#15803d" }}>
+                          Final ({taxMention}) • Base {formatPrice(unitBase)}
+                        </small>
+                      )}
                     </div>
 
                     {(Number(item.gst || 0) > 0 || Number(item.igst || 0) > 0) && (
@@ -1139,8 +1169,13 @@ const CartMain = () => {
 
                   {/* ITEM TOTAL */}
                   <div className="cartProductTotal">
-                    <span>Item Total</span>
-                    <strong>{formatPrice(itemTotal)}</strong>
+                    <span>{itemTax > 0 ? `Final (${taxMention})` : "Item Total"}</span>
+                    <strong>{formatPrice(itemTax > 0 ? itemFinalWithTax : itemTotal)}</strong>
+                    {itemTax > 0 && (
+                      <small style={{ display: "block", fontSize: "10.5px", color: "#5f7465", marginTop: "2px" }}>
+                        Base {formatPrice(itemTotal)} + Tax {formatPrice(itemTax)}
+                      </small>
+                    )}
                   </div>
 
                   {/* REMOVE BUTTON */}
@@ -1375,7 +1410,7 @@ const CartMain = () => {
                 onClick={handleRedirectToNewAddress}
               >
                 <Plus size={15} />
-                <span>+ New Address</span>
+                <span>New Address</span>
               </button>
             </div>
 
@@ -1464,28 +1499,14 @@ const CartMain = () => {
               )}
             </div>
 
-            {/* Redirect to Profile New Address Card */}
-            <div
-              className="cartAddressNewCard"
-              onClick={handleRedirectToNewAddress}
-            >
-              <div className="cartAddressNewCardIcon">
-                <Plus size={19} />
-              </div>
-              <div className="cartAddressNewCardText">
-                <strong>+ Add New Delivery Address</strong>
-                <p>Register a new farm, warehouse, or workshop location in your profile</p>
-              </div>
-              <ArrowRight size={17} className="cartAddressNewCardArrow" />
-            </div>
-
             <div className="cartAddressSelectFooter">
               <button
                 type="button"
                 className="cartAddressManageProfileBtn"
                 onClick={() => {
+                  localStorage.removeItem("rhinco_return_to_cart");
                   setShowAddressModal(false);
-                  navigate("/account?tab=address");
+                  navigate("/address");
                 }}
               >
                 Manage All Addresses in Profile →

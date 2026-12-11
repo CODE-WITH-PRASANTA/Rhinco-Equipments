@@ -110,6 +110,16 @@ productSchema.virtual('regularPrice').get(function () {
   return this.price;
 });
 
+productSchema.virtual('finalPriceWithTax').get(function () {
+  const base =
+    this.finalPrice !== undefined && this.finalPrice !== null
+      ? Number(this.finalPrice)
+      : Math.max(0, Number(this.price || 0) - (Number(this.price || 0) * (Number(this.discount) || 0)) / 100);
+  const gstAmt = (base * (Number(this.gst) || 0)) / 100;
+  const igstAmt = (base * (Number(this.igst) || 0)) / 100;
+  return Math.round((base + gstAmt + igstAmt) * 100) / 100;
+});
+
 productSchema.pre('save', function () {
   if (!this.brand && this.companyName) {
     this.brand = this.companyName;

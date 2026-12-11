@@ -437,6 +437,55 @@
   box-shadow: 0 3px 8px rgba(220, 38, 38, 0.22);
 }
 
+.ProductDetailsOne-priceCol {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ProductDetailsOne-taxIncludedNote {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #15803d;
+}
+
+.ProductDetailsOne-taxBreakdownBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed #bfe3cb;
+}
+
+.ProductDetailsOne-taxBreakdownBar span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #cce7d4;
+  font-size: 12px;
+  color: #264531;
+}
+
+.ProductDetailsOne-taxBreakdownBar strong {
+  color: #14532d;
+  font-weight: 800;
+}
+
+.ProductDetailsOne-taxBreakdownTotal {
+  background: #14532d !important;
+  border-color: #14532d !important;
+  color: #ffffff !important;
+}
+
+.ProductDetailsOne-taxBreakdownTotal strong {
+  color: #ffffff !important;
+}
+
 /* Stock status */
 .ProductDetailsOne-stockBadge {
   display: inline-flex;

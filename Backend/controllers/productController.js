@@ -17,6 +17,12 @@ const formatProduct = (p, { summary = false, reviewStats = null } = {}) => {
     obj.finalPrice !== undefined && obj.finalPrice !== null
       ? Number(obj.finalPrice)
       : Math.max(0, priceVal - (priceVal * discVal) / 100);
+  const gstVal = Math.min(100, Math.max(0, Number(obj.gst || 0)));
+  const igstVal = Math.min(100, Math.max(0, Number(obj.igst || 0)));
+  const gstAmount = Math.round(((finalVal * gstVal) / 100) * 100) / 100;
+  const igstAmount = Math.round(((finalVal * igstVal) / 100) * 100) / 100;
+  const totalTaxAmount = Math.round((gstAmount + igstAmount) * 100) / 100;
+  const finalPriceWithTax = Math.round((finalVal + totalTaxAmount) * 100) / 100;
   const itemId = String(obj._id || obj.id || '');
   const realStats = reviewStats ? resolveItemReviewStats(obj, reviewStats) : { rating: 0, reviews: 0 };
 
@@ -31,14 +37,19 @@ const formatProduct = (p, { summary = false, reviewStats = null } = {}) => {
     featuredImage: primaryImg,
     images: summary ? (primaryImg ? [primaryImg] : []) : allImages,
     price: finalVal,
+    basePrice: finalVal,
     salesPrice: finalVal,
     regularPrice: priceVal,
     mrp: priceVal,
     oldPrice: priceVal,
     finalPrice: finalVal,
+    finalPriceWithTax,
     discount: discVal,
-    gst: Number(obj.gst || 0),
-    igst: Number(obj.igst || 0),
+    gst: gstVal,
+    igst: igstVal,
+    gstAmount,
+    igstAmount,
+    totalTaxAmount,
     rating: realStats.rating,
     reviews: realStats.reviews,
     stockStatus: obj.stockQuantity > 0 ? 'In Stock' : 'Out of Stock',

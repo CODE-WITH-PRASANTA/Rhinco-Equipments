@@ -28,7 +28,7 @@ import {
 
 import "./AddPost.css";
 import { parseApiResponse, formatErrorNotice } from "../../utils/errorHandler";
-import { resolveImageUrl, notifyDashboardSync } from "../../utils/helpers";
+import { resolveImageUrl, notifyDashboardSync, calculateProductTaxPricing } from "../../utils/helpers";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -172,12 +172,23 @@ const AddPost = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // Real-time calculated price
+  // Real-time calculated price (discounted base + dynamic GST + IGST)
   const finalPrice = useMemo(() => {
     const p = Number(form.price) || 0;
     const d = Number(form.discount) || 0;
     return Math.max(0, p - (p * d) / 100);
   }, [form.price, form.discount]);
+
+  const taxPricing = useMemo(
+    () =>
+      calculateProductTaxPricing({
+        basePrice: finalPrice,
+        mrp: Number(form.price) || finalPrice,
+        gst: form.gst,
+        igst: form.igst,
+      }),
+    [finalPrice, form.price, form.gst, form.igst]
+  );
 
   const updateField = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -673,21 +684,24 @@ const AddPost = () => {
                 </div>
               </div>
 
-              {(Number(form.gst) > 0 || Number(form.igst) > 0) && (
+              {(taxPricing.hasTax || finalPrice > 0) && (
                 <div className="AddPost-taxSummary">
                   <span>
-                    <strong>Tax Summary on Customer Price (₹ {finalPrice.toLocaleString("en-IN")}):</strong>
+                    <strong>Base Price: ₹ {finalPrice.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</strong>
                   </span>
-                  {Number(form.gst) > 0 && (
+                  {taxPricing.gstRate > 0 && (
                     <span className="AddPost-taxChip">
-                      GST ({form.gst}%): ₹ {((finalPrice * Number(form.gst)) / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+                      + GST ({taxPricing.gstRate}%): ₹ {taxPricing.gstAmount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
                     </span>
                   )}
-                  {Number(form.igst) > 0 && (
+                  {taxPricing.igstRate > 0 && (
                     <span className="AddPost-taxChip">
-                      IGST ({form.igst}%): ₹ {((finalPrice * Number(form.igst)) / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+                      + IGST ({taxPricing.igstRate}%): ₹ {taxPricing.igstAmount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
                     </span>
                   )}
+                  <span className="AddPost-taxChip AddPost-taxChipFinal">
+                    Final ({taxPricing.taxMention}): ₹ {taxPricing.finalPriceWithTax.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+                  </span>
                 </div>
               )}
 
@@ -904,47 +918,61 @@ const AddPost = () => {
                 </h4>
 
                 <div className="AddPost-mockPriceRow">
-                  <div>
-                    <span className="AddPost-mockFinalPrice">
-                      ₹ {finalPrice.toLocaleString("en-IN")}
+                  <div className="AddPost-mockPriceMain">
+                    <div className="AddPost-mockPriceLine">
+                      <span className="AddPost-mockFinalPrice">
+                        ₹ {taxPricing.finalPriceWithTax.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+                      </span>
+                      {Number(form.discount) > 0 && Number(form.price) > 0 && (
+                        <del className="AddPost-mockOldPrice">
+                          ₹ {taxPricing.mrpWithTax.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+                        </del>
+                      )}
+                    </div>
+                    <span className="AddPost-mockTaxMention">
+                      {taxPricing.hasTax
+                        ? `Final Price • ${taxPricing.taxMention}`
+                        : "Final Selling Price"}
                     </span>
-                    {Number(form.discount) > 0 && Number(form.price) > 0 && (
-                      <del className="AddPost-mockOldPrice">
-                        ₹ {Number(form.price).toLocaleString("en-IN")}
-                      </del>
-                    )}
                   </div>
                   <span className="AddPost-mockStockTag">
                     {Number(form.stockQuantity) > 0 ? "In Stock" : "Out of Stock"}
                   </span>
                 </div>
 
-                {(Number(form.gst) > 0 || Number(form.igst) > 0) && (
-                  <div className="AddPost-mockTaxRow">
-                    {Number(form.gst) > 0 && <span>GST {form.gst}%</span>}
-                    {Number(form.igst) > 0 && <span>IGST {form.igst}%</span>}
+                {taxPricing.hasTax && (
+                  <div className="AddPost-mockTaxBreakdown">
+                    <div className="AddPost-mockTaxBreakRow">
+                      <span>Base Price</span>
+                      <strong>
+                        ₹ {taxPricing.basePrice.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+                      </strong>
+                    </div>
+                    {taxPricing.gstRate > 0 && (
+                      <div className="AddPost-mockTaxBreakRow">
+                        <span>+ GST ({taxPricing.gstRate}%)</span>
+                        <strong>
+                          +₹ {taxPricing.gstAmount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+                        </strong>
+                      </div>
+                    )}
+                    {taxPricing.igstRate > 0 && (
+                      <div className="AddPost-mockTaxBreakRow">
+                        <span>+ IGST ({taxPricing.igstRate}%)</span>
+                        <strong>
+                          +₹ {taxPricing.igstAmount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+                        </strong>
+                      </div>
+                    )}
+                    <div className="AddPost-mockTaxBreakTotal">
+                      <span>Final ({taxPricing.taxMention})</span>
+                      <strong>
+                        ₹ {taxPricing.finalPriceWithTax.toLocaleString("en-IN", { maximumFractionDigits: 2 })}
+                      </strong>
+                    </div>
                   </div>
                 )}
               </div>
-            </div>
-
-            <div className="AddPost-uploadLimitsCard">
-              <h4>
-                <CheckCircle2 size={16} color="#059669" />
-                Upload Limits & Integration Specs
-              </h4>
-              <ul>
-                <li>
-                  <strong>Images:</strong> Max <strong>5 MB</strong> per file (WebP auto-optimized).
-                </li>
-                <li>
-                  <strong>Database:</strong> Relative path <code>/uploads/product/...</code> stored in MongoDB.
-                </li>
-                <li>
-                  <strong>Real-time Sync:</strong> Saved products appear immediately on{" "}
-                  <code>{import.meta.env.VITE_FRONTEND_URL}/products</code>.
-                </li>
-              </ul>
             </div>
           </div>
         </aside>

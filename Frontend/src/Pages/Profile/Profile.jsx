@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   User,
   Package,
@@ -36,10 +36,11 @@ const ADDRESSES_API = `${API_URL}/addresses`;
 const ADDRESSES_STORAGE_KEY = "rhinco_saved_addresses";
 const DELIVERY_ADDRESS_KEY = "rhinco_delivery_address";
 
-const Profile = () => {
+const Profile = ({ defaultTab = "profile" }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const rawTab = searchParams.get("tab") || "profile";
+  const rawTab = searchParams.get("tab") || defaultTab || "profile";
   const activeTab =
     rawTab === "enquiry" || rawTab === "enquires"
       ? "enquiries"
@@ -62,7 +63,7 @@ const Profile = () => {
     phone: "",
     district: "",
     village: "",
-    landSize: "5-10 Acres",
+    landSize: "",
   });
 
   const [toast, setToast] = useState("");
@@ -174,6 +175,7 @@ const Profile = () => {
 
   const [showAddressModal, setShowAddressModal] = useState(false);
   const [editingAddressId, setEditingAddressId] = useState(null);
+  const [addressReturnTarget, setAddressReturnTarget] = useState("address");
   const [addressForm, setAddressForm] = useState({
     name: "",
     phone: "",
@@ -294,15 +296,26 @@ const Profile = () => {
     return () => window.removeEventListener("rhinco_enquiry_submitted", handleEnqSubmitted);
   }, [activeTab, user]);
 
-  // Automatically open add address modal if navigated from cart with ?tab=address&action=new
+  // Automatically open add address modal when navigated with ?action=new
   useEffect(() => {
     if (activeTab === "address" && searchParams.get("action") === "new") {
-      handleOpenAddressModal();
-      setSearchParams({ tab: "address" }, { replace: true });
+      const fromCart =
+        searchParams.get("from") === "cart" ||
+        localStorage.getItem("rhinco_return_to_cart") === "true";
+      handleOpenAddressModal(null, { returnTo: fromCart ? "cart" : "address" });
+      setSearchParams(defaultTab === "address" ? {} : { tab: "address" }, { replace: true });
     }
-  }, [activeTab, searchParams]);
+  }, [activeTab, searchParams, defaultTab]);
 
   const handleTabChange = (tab) => {
+    if (tab === "address") {
+      navigate("/address");
+      return;
+    }
+    if (location.pathname === "/address") {
+      navigate(`/account?tab=${tab}`);
+      return;
+    }
     setSearchParams({ tab });
   };
 
@@ -345,7 +358,15 @@ const Profile = () => {
   };
 
   // Open modal to add or edit address
-  const handleOpenAddressModal = (addr = null) => {
+  const handleOpenAddressModal = (addr = null, { returnTo = "address" } = {}) => {
+    if (returnTo === "cart") {
+      localStorage.setItem("rhinco_return_to_cart", "true");
+      setAddressReturnTarget("cart");
+    } else {
+      localStorage.removeItem("rhinco_return_to_cart");
+      setAddressReturnTarget("address");
+    }
+
     if (addr) {
       setEditingAddressId(addr._id || addr.id);
       setAddressForm({
@@ -364,7 +385,7 @@ const Profile = () => {
         phone: user?.phone || "",
         village: "",
         district: user?.district?.split(",")[0]?.trim() || "",
-        state: "Maharashtra",
+        state: "",
         pincode: "",
         type: "Farm Delivery",
       });
@@ -377,6 +398,7 @@ const Profile = () => {
     if (!user) return;
 
     try {
+      let savedRecord = null;
       if (editingAddressId) {
         const res = await fetch(`${ADDRESSES_API}/${editingAddressId}`, {
           method: "PUT",
@@ -391,6 +413,7 @@ const Profile = () => {
         if (!res.ok || !data.success) {
           throw new Error(data.message || "Failed to update address");
         }
+        savedRecord = data.data || null;
       } else {
         const res = await fetch(ADDRESSES_API, {
           method: "POST",
@@ -406,23 +429,38 @@ const Profile = () => {
         if (!res.ok || !data.success) {
           throw new Error(data.message || "Failed to save address");
         }
+        savedRecord = data.data || null;
       }
+
+      const shouldReturnCart =
+        addressReturnTarget === "cart" ||
+        localStorage.getItem("rhinco_return_to_cart") === "true";
 
       await fetchAddresses();
-      setShowAddressModal(false);
-
-      const cameFromCart = localStorage.getItem("rhinco_return_to_cart") === "true";
-      if (cameFromCart) {
-        setToast("Address saved! You can return to Cart to place your order.");
-      } else {
-        setToast("Address saved successfully!");
+      if (savedRecord) {
+        localStorage.setItem(DELIVERY_ADDRESS_KEY, JSON.stringify(savedAddressFallback(savedRecord)));
       }
+      setShowAddressModal(false);
+      localStorage.removeItem("rhinco_return_to_cart");
+
+      if (shouldReturnCart) {
+        navigate("/cart", { replace: true });
+        return;
+      }
+
+      navigate("/address", { replace: true });
+      setToast("Address saved successfully!");
       setTimeout(() => setToast(""), 3000);
     } catch (err) {
       console.error("Save address error:", err);
       alert(err.message || "Failed to save address. Please try again.");
     }
   };
+
+  const savedAddressFallback = (addr) => ({
+    ...addr,
+    id: addr._id || addr.id,
+  });
 
   const handleSetDefaultAddress = async (id) => {
     try {
@@ -485,10 +523,10 @@ const Profile = () => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: user?.name || "Customer",
-          email: user?.email || "customer@rhinco.in",
-          phone: user?.phone || "+91 98765 43210",
-          district: profileForm.district || "Maharashtra",
+          name: user?.name || "",
+          email: user?.email || "",
+          phone: user?.phone || "",
+          district: profileForm.district || "",
           subject: "Help Center Support Ticket",
           message: supportMessage,
         }),
@@ -632,6 +670,26 @@ const Profile = () => {
                     Manage your personal details, contact number, and farming location.
                   </p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => handleOpenAddressModal(null, { returnTo: "address" })}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    padding: "10px 18px",
+                    background: "#166534",
+                    color: "#ffffff",
+                    border: "none",
+                    borderRadius: "10px",
+                    fontSize: "13px",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  <Plus size={16} />
+                  <span>Add New Address</span>
+                </button>
               </div>
 
               <form className="ProfileForm" onSubmit={handleProfileSave}>
@@ -1379,10 +1437,10 @@ const Profile = () => {
                   <button
                     type="button"
                     className="ProfileAddressEmptyAddBtn"
-                    onClick={() => handleOpenAddressModal()}
+                    onClick={() => handleOpenAddressModal(null, { returnTo: "address" })}
                   >
                     <Plus size={16} />
-                    <span>+ Add Your First Address</span>
+                    <span>Add Your First Address</span>
                   </button>
                 </div>
               ) : (
@@ -1823,6 +1881,8 @@ const Profile = () => {
                   <input
                     type="text"
                     required
+                    placeholder="Enter district"
+                    autoComplete="off"
                     value={addressForm.district}
                     onChange={(e) => setAddressForm({ ...addressForm, district: e.target.value })}
                     style={{ width: "100%", padding: "10px", border: "1px solid #cbd5e1", borderRadius: "8px", boxSizing: "border-box" }}
@@ -1835,6 +1895,8 @@ const Profile = () => {
                   <input
                     type="text"
                     required
+                    placeholder="Enter state"
+                    autoComplete="off"
                     value={addressForm.state}
                     onChange={(e) => setAddressForm({ ...addressForm, state: e.target.value })}
                     style={{ width: "100%", padding: "10px", border: "1px solid #cbd5e1", borderRadius: "8px", boxSizing: "border-box" }}
@@ -1851,6 +1913,8 @@ const Profile = () => {
                     type="text"
                     required
                     maxLength={6}
+                    placeholder="6-digit PIN"
+                    autoComplete="off"
                     value={addressForm.pincode}
                     onChange={(e) => setAddressForm({ ...addressForm, pincode: e.target.value })}
                     style={{ width: "100%", padding: "10px", border: "1px solid #cbd5e1", borderRadius: "8px", boxSizing: "border-box" }}

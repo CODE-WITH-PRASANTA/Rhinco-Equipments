@@ -9,7 +9,7 @@ import { parseApiResponse } from "./errorHandler";
 const memoryCache = new Map();
 const inFlightRequests = new Map();
 
-const STORAGE_PREFIX = "rhinco_api_cache_v1:";
+const STORAGE_PREFIX = "rhinco_api_cache_v2:";
 const DEFAULT_TTL_MS = 60 * 1000; // 60 seconds fresh window
 const MAX_STALE_MS = 10 * 60 * 1000; // 10 minutes stale-while-revalidate window
 

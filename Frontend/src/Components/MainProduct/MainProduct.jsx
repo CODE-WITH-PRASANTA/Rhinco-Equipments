@@ -20,7 +20,7 @@ import {
 } from "lucide-react";
 import "./MainProduct.css";
 import { useCart, useWishlist } from "../../context/CartWishlistContext";
-import { resolveImageUrl, toProductSlug } from "../../utils/helpers";
+import { resolveImageUrl, toProductSlug, calculateProductTaxPricing, stripHtmlToText } from "../../utils/helpers";
 
 const API_URL = import.meta.env.VITE_API_URL;
 import { cachedFetchJson } from "../../utils/apiCache";
@@ -171,7 +171,7 @@ const MainProduct = () => {
   const filteredProducts = useMemo(() => {
     let list = allProducts.filter((product) => {
       const name = (product.name || product.title || "").toLowerCase();
-      const desc = (product.description || "").toLowerCase();
+      const desc = stripHtmlToText(product.description || "").toLowerCase();
       const cat = (product.category || "").toLowerCase();
       const brand = (product.brand || "").toLowerCase();
 
@@ -200,8 +200,9 @@ const MainProduct = () => {
         if (!selectedBrands.includes(itemBrand)) return false;
       }
 
-      // Price range filter
-      const price = Number(product.salesPrice || product.price || 0);
+      // Price range filter (aligned with displayed GST + IGST inclusive price)
+      const taxInfo = calculateProductTaxPricing(product);
+      const price = taxInfo.finalPriceWithTax;
       if (priceRange === "under500" && price >= 500) return false;
       if (priceRange === "500to2000" && (price < 500 || price > 2000))
         return false;
@@ -210,8 +211,8 @@ const MainProduct = () => {
       if (priceRange === "above5000" && price <= 5000) return false;
 
       // Discount filter
-      const reg = Number(product.regularPrice || product.mrp || price);
-      const disc = reg > price ? Math.round(((reg - price) / reg) * 100) : 0;
+      const reg = Number(product.regularPrice || product.mrp || taxInfo.basePrice);
+      const disc = reg > taxInfo.basePrice ? Math.round(((reg - taxInfo.basePrice) / reg) * 100) : 0;
       if (minDiscount > 0 && disc < minDiscount) return false;
 
       // Stock availability filter
@@ -236,14 +237,14 @@ const MainProduct = () => {
     if (sortBy === "priceAsc") {
       list.sort(
         (a, b) =>
-          Number(a.salesPrice || a.price || 0) -
-          Number(b.salesPrice || b.price || 0)
+          calculateProductTaxPricing(a).finalPriceWithTax -
+          calculateProductTaxPricing(b).finalPriceWithTax
       );
     } else if (sortBy === "priceDesc") {
       list.sort(
         (a, b) =>
-          Number(b.salesPrice || b.price || 0) -
-          Number(a.salesPrice || a.price || 0)
+          calculateProductTaxPricing(b).finalPriceWithTax -
+          calculateProductTaxPricing(a).finalPriceWithTax
       );
     } else if (sortBy === "rating") {
       list.sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0));
@@ -799,14 +800,14 @@ const MainProduct = () => {
                 const category = product.category || "Farm Gear";
                 const slug = toProductSlug(product);
 
-                const salesPrice = Number(product.salesPrice || product.price || 0);
-                const regularPrice = Number(
-                  product.regularPrice || product.mrp || salesPrice
-                );
+                const taxPricing = calculateProductTaxPricing(product);
+                const salesPrice = taxPricing.finalPriceWithTax;
+                const basePrice = taxPricing.basePrice;
+                const regularPrice = taxPricing.mrpWithTax;
                 const discount =
-                  regularPrice > salesPrice
-                    ? Math.round(((regularPrice - salesPrice) / regularPrice) * 100)
-                    : 0;
+                  taxPricing.mrp > basePrice && taxPricing.mrp > 0
+                    ? Math.round(((taxPricing.mrp - basePrice) / taxPricing.mrp) * 100)
+                    : Number(product.discount || 0);
 
                 const primaryImg =
                   product.image ||
@@ -920,15 +921,32 @@ const MainProduct = () => {
                             <span className="FkProducts-currentPrice">
                               {formatPrice(salesPrice)}
                             </span>
-                            {regularPrice > salesPrice && (
+                            {discount > 0 && regularPrice > salesPrice && (
                               <del className="FkProducts-oldPrice">
                                 {formatPrice(regularPrice)}
                               </del>
                             )}
                           </div>
                           <span className="FkProducts-taxTag">
-                            Incl. GST & Pan-India Delivery
+                            {taxPricing.hasTax
+                              ? `Final • ${taxPricing.taxMention}`
+                              : "Final Price"}
                           </span>
+                          {taxPricing.hasTax && (
+                            <div className="FkProducts-taxBreakdownRow">
+                              <span>Base {formatPrice(basePrice)}</span>
+                              {taxPricing.gstRate > 0 && (
+                                <span>
+                                  + GST {taxPricing.gstRate}% ({formatPrice(taxPricing.gstAmount)})
+                                </span>
+                              )}
+                              {taxPricing.igstRate > 0 && (
+                                <span>
+                                  + IGST {taxPricing.igstRate}% ({formatPrice(taxPricing.igstAmount)})
+                                </span>
+                              )}
+                            </div>
+                          )}
                         </div>
 
                         {cartQty > 0 ? (

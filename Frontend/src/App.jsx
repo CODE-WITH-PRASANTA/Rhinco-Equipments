@@ -218,6 +218,7 @@ const AppContent = () => {
               {/* User Profile */}
               <Route path="/account" element={<Profile />} />
               <Route path="/profile" element={<Profile />} />
+              <Route path="/address" element={<Profile defaultTab="address" />} />
 
               {/* Order Details */}
               <Route

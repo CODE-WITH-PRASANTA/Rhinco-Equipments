@@ -48,3 +48,54 @@ export const notifyDashboardSync = (source = "mutation") => {
     // Ignore storage quota / SSR errors cleanly
   }
 };
+
+/**
+ * Computes transparent tax-inclusive product pricing (Base Price + GST + IGST = Final Price).
+ */
+export const calculateProductTaxPricing = (source = {}) => {
+  const basePrice = Math.max(
+    0,
+    Number(source.basePrice ?? source.finalPrice ?? source.salesPrice ?? source.price ?? 0) || 0
+  );
+  const mrp = Math.max(
+    basePrice,
+    Number(source.mrp ?? source.regularPrice ?? source.oldPrice ?? source.price ?? basePrice) || 0
+  );
+  const gstRate = Math.min(100, Math.max(0, Number(source.gst || 0) || 0));
+  const igstRate = Math.min(100, Math.max(0, Number(source.igst || 0) || 0));
+
+  const gstAmount = Math.round(((basePrice * gstRate) / 100) * 100) / 100;
+  const igstAmount = Math.round(((basePrice * igstRate) / 100) * 100) / 100;
+  const totalTaxAmount = Math.round((gstAmount + igstAmount) * 100) / 100;
+  const finalPriceWithTax = Math.round((basePrice + totalTaxAmount) * 100) / 100;
+  const mrpWithTax = Math.round((mrp + (mrp * (gstRate + igstRate)) / 100) * 100) / 100;
+
+  const taxParts = [];
+  if (gstRate > 0) taxParts.push(`GST ${gstRate}%`);
+  if (igstRate > 0) taxParts.push(`IGST ${igstRate}%`);
+
+  const hasTax = gstRate > 0 || igstRate > 0;
+  const taxMention =
+    gstRate > 0 && igstRate > 0
+      ? "Including GST & IGST"
+      : gstRate > 0
+      ? "Including GST"
+      : igstRate > 0
+      ? "Including IGST"
+      : "Tax Included";
+
+  return {
+    basePrice,
+    mrp,
+    mrpWithTax,
+    gstRate,
+    igstRate,
+    gstAmount,
+    igstAmount,
+    totalTaxAmount,
+    finalPriceWithTax,
+    hasTax,
+    taxLabel: taxParts.join(" + "),
+    taxMention,
+  };
+};
