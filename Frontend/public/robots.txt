@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+
+Disallow: /login
+Disallow: /register
+Disallow: /account
+Disallow: /profile
+Disallow: /cart
+Disallow: /wishlist
+
+Sitemap: https://rhinotractorattachments.com/sitemap.xml
