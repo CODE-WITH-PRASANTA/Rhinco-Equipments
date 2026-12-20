@@ -1,5 +1,4 @@
-
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Link, NavLink } from "react-router-dom";
 
 import {
@@ -28,20 +27,30 @@ import {
 import logo from "../../assets/Rhino-logo-removebg-preview.png";
 import "./Navbar.css";
 import { useCart, useWishlist } from "../../context/CartWishlistContext";
-const API_URL = import.meta.env.VITE_API_URL;
 import { cachedFetchJson } from "../../utils/apiCache";
 
+const API_URL = import.meta.env.VITE_API_URL;
 const CATEGORIES_API = `${API_URL}/categories`;
 const PRODUCTS_API = `${API_URL}/products?summary=true`;
 const MACHINERY_API = `${API_URL}/machinery`;
+
+const NAV_LINKS = [
+  { title: "Home", link: "/" },
+  { title: "Product", link: "/products" },
+  { title: "Machinery & Equipment", link: "/machinery" },
+  { title: "Team", link: "/team" },
+  { title: "FAQ", link: "/faq" },
+  { title: "Blog", link: "/blog" },
+  { title: "Service", link: "/service" },
+  { title: "Contact", link: "/contact" },
+];
 
 const Navbar = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [categoryOpen, setCategoryOpen] = useState(false);
   const [mobileCategoryOpen, setMobileCategoryOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
-  
-  // Pure React Context state for Cart & Wishlist (Zero localStorage)
+
   const { cartCount } = useCart();
   const { wishlistCount } = useWishlist();
 
@@ -49,7 +58,7 @@ const Navbar = () => {
     try {
       const saved = localStorage.getItem("rhinco_user");
       return saved ? JSON.parse(saved) : null;
-    } catch (e) {
+    } catch {
       return null;
     }
   });
@@ -59,7 +68,7 @@ const Navbar = () => {
       try {
         const saved = localStorage.getItem("rhinco_user");
         setCurrentUser(saved ? JSON.parse(saved) : null);
-      } catch (e) {
+      } catch {
         setCurrentUser(null);
       }
     };
@@ -86,11 +95,10 @@ const Navbar = () => {
   };
 
   const categoryRef = useRef(null);
+  const accountRef = useRef(null);
 
   const [categories, setCategories] = useState([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
-
-  const displayedCategories = categories;
 
   const getCategoryIcon = (name) => {
     const lower = (name || "").toLowerCase();
@@ -107,7 +115,7 @@ const Navbar = () => {
     return Leaf;
   };
 
-  const fetchCategories = async () => {
+  const fetchCategories = useCallback(async () => {
     try {
       setCategoriesLoading(true);
 
@@ -124,7 +132,6 @@ const Navbar = () => {
       const clean = (s) => (s || "").trim().toLowerCase();
       const categoryMap = new Map();
 
-      // Seed with DB categories
       rawCats.forEach((cat) => {
         if (cat.status !== "Inactive" && cat.name) {
           const key = clean(cat.name);
@@ -137,7 +144,6 @@ const Navbar = () => {
         }
       });
 
-      // Count products
       rawProds.forEach((prod) => {
         if (!prod.category) return;
         const key = clean(prod.category);
@@ -152,7 +158,6 @@ const Navbar = () => {
         categoryMap.get(key).productsCount += 1;
       });
 
-      // Count machinery
       rawMachs.forEach((mach) => {
         if (!mach.category) return;
         const key = clean(mach.category);
@@ -167,7 +172,6 @@ const Navbar = () => {
         categoryMap.get(key).machineryCount += 1;
       });
 
-      // ONLY SHOW CATEGORIES THAT HAVE AT LEAST ONE PRODUCT OR MACHINERY
       const activeCats = Array.from(categoryMap.values()).filter(
         (c) => c.productsCount > 0 || c.machineryCount > 0
       );
@@ -185,7 +189,7 @@ const Navbar = () => {
     } finally {
       setCategoriesLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchCategories();
@@ -193,47 +197,29 @@ const Navbar = () => {
     return () => {
       window.removeEventListener("blog_categories_updated", fetchCategories);
     };
-  }, []);
+  }, [fetchCategories]);
 
-  const navLinks = [
-    { title: "Home", link: "/" },
-    { title: "Product", link: "/products" },
-    { title: "Machinery & Equipment", link: "/machinery" },
-    { title: "Team", link: "/team" },
-    { title: "FAQ", link: "/faq" },
-    { title: "Blog", link: "/blog" },
-    { title: "Service", link: "/service" },
-    { title: "Contact", link: "/contact" },
-  ];
-
-  // Close category dropdown when clicking outside
   useEffect(() => {
     const handleOutsideClick = (event) => {
-      if (
-        categoryRef.current &&
-        !categoryRef.current.contains(event.target)
-      ) {
+      if (categoryRef.current && !categoryRef.current.contains(event.target)) {
         setCategoryOpen(false);
+      }
+      if (accountRef.current && !accountRef.current.contains(event.target)) {
+        setAccountMenuOpen(false);
       }
     };
 
     document.addEventListener("mousedown", handleOutsideClick);
-
-    return () => {
-      document.removeEventListener("mousedown", handleOutsideClick);
-    };
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, []);
 
-  // Lock body scrolling when mobile menu is open
   useEffect(() => {
     document.body.style.overflow = mobileMenuOpen ? "hidden" : "";
-
     return () => {
       document.body.style.overflow = "";
     };
   }, [mobileMenuOpen]);
 
-  // Escape key
   useEffect(() => {
     const handleEscape = (event) => {
       if (event.key === "Escape") {
@@ -244,7 +230,6 @@ const Navbar = () => {
     };
 
     window.addEventListener("keydown", handleEscape);
-
     return () => window.removeEventListener("keydown", handleEscape);
   }, []);
 
@@ -254,16 +239,10 @@ const Navbar = () => {
   };
 
   return (
-    <header className="Navbar">
-
+    <header className="Navbar" role="banner">
       <div className="Navbar-container">
-
         {/* LOGO */}
-        <Link
-          to="/"
-          className="Navbar-logo"
-          onClick={closeMobileMenu}
-        >
+        <Link to="/" className="Navbar-logo" onClick={closeMobileMenu}>
           <img
             src={logo}
             alt="Farmtech Agro Logo"
@@ -272,8 +251,7 @@ const Navbar = () => {
         </Link>
 
         {/* DESKTOP NAVIGATION */}
-        <nav className="Navbar-navigation">
-
+        <nav className="Navbar-navigation" aria-label="Main Navigation">
           {/* ALL CATEGORIES */}
           <div
             className={`Navbar-category-wrapper ${
@@ -284,6 +262,7 @@ const Navbar = () => {
             onMouseLeave={() => setCategoryOpen(false)}
           >
             <button
+              type="button"
               className="Navbar-category-button"
               onClick={() => setCategoryOpen((prev) => !prev)}
               aria-expanded={categoryOpen}
@@ -291,35 +270,29 @@ const Navbar = () => {
             >
               <Menu size={18} />
               <span>All Categories</span>
-              <ChevronDown
-                size={15}
-                className="Navbar-category-arrow"
-              />
+              <ChevronDown size={16} className="Navbar-category-arrow" />
             </button>
 
-            {/* COMPACT CATEGORY DROPDOWN */}
             <div className="Navbar-category-dropdown">
               <div className="Navbar-category-grid">
                 {categoriesLoading && (
-                  <div style={{ gridColumn: "1 / -1", padding: "16px", textAlign: "center", color: "#64748b", fontSize: "13px" }}>
-                    Loading categories...
-                  </div>
+                  <div className="Navbar-category-state">Loading categories...</div>
                 )}
 
-                {!categoriesLoading && displayedCategories.length === 0 && (
-                  <div style={{ gridColumn: "1 / -1", padding: "16px", textAlign: "center", color: "#64748b", fontSize: "13px" }}>
-                    No categories found
-                  </div>
+                {!categoriesLoading && categories.length === 0 && (
+                  <div className="Navbar-category-state">No categories found</div>
                 )}
 
                 {!categoriesLoading &&
-                  displayedCategories.map((category) => {
+                  categories.map((category) => {
                     const catName = category.name;
                     const Icon = getCategoryIcon(catName);
-                    const hasBoth = category.productsCount > 0 && category.machineryCount > 0;
-                    const defaultUrl = category.productsCount > 0
-                      ? `/products?category=${encodeURIComponent(catName)}`
-                      : `/machinery?category=${encodeURIComponent(catName)}`;
+                    const hasBoth =
+                      category.productsCount > 0 && category.machineryCount > 0;
+                    const defaultUrl =
+                      category.productsCount > 0
+                        ? `/products?category=${encodeURIComponent(catName)}`
+                        : `/machinery?category=${encodeURIComponent(catName)}`;
 
                     return (
                       <div
@@ -358,7 +331,7 @@ const Navbar = () => {
                                 onClick={() => setCategoryOpen(false)}
                                 title={`Open ${catName} in Products`}
                               >
-                                <Package size={11} /> Product
+                                <Package size={12} /> Product
                               </Link>
                               <Link
                                 to={`/machinery?category=${encodeURIComponent(catName)}`}
@@ -366,7 +339,7 @@ const Navbar = () => {
                                 onClick={() => setCategoryOpen(false)}
                                 title={`Open ${catName} in Machinery`}
                               >
-                                <Tractor size={11} /> Machinery
+                                <Tractor size={12} /> Machinery
                               </Link>
                             </>
                           ) : category.productsCount > 0 ? (
@@ -376,7 +349,7 @@ const Navbar = () => {
                               onClick={() => setCategoryOpen(false)}
                               title={`Open ${catName} in Products`}
                             >
-                              <Package size={11} /> Product
+                              <Package size={12} /> Product
                             </Link>
                           ) : (
                             <Link
@@ -385,7 +358,7 @@ const Navbar = () => {
                               onClick={() => setCategoryOpen(false)}
                               title={`Open ${catName} in Machinery`}
                             >
-                              <Tractor size={11} /> Machinery
+                              <Tractor size={12} /> Machinery
                             </Link>
                           )}
                         </div>
@@ -415,28 +388,23 @@ const Navbar = () => {
 
           {/* MAIN NAV LINKS */}
           <div className="Navbar-links">
-            {navLinks.map((item) => (
+            {NAV_LINKS.map((item) => (
               <NavLink
                 to={item.link}
                 key={item.title}
                 end={item.link === "/"}
                 className={({ isActive }) =>
-                  `Navbar-link ${
-                    isActive ? "Navbar-link-active" : ""
-                  }`
+                  `Navbar-link ${isActive ? "Navbar-link-active" : ""}`
                 }
               >
                 {item.title}
               </NavLink>
             ))}
           </div>
-
         </nav>
 
-        {/* RIGHT ACTION ICONS: WISHLIST, CART, THEN MY PROFILE */}
+        {/* RIGHT ACTION ICONS */}
         <div className="Navbar-actions">
-
-          {/* 1. WISHLIST */}
           <Link
             to="/wishlist"
             className="Navbar-action-btn Navbar-wishlist"
@@ -447,7 +415,6 @@ const Navbar = () => {
             <span className="Navbar-count">{wishlistCount}</span>
           </Link>
 
-          {/* 2. CART */}
           <Link
             to="/cart"
             className="Navbar-action-btn Navbar-cart"
@@ -458,10 +425,10 @@ const Navbar = () => {
             <span className="Navbar-count">{cartCount}</span>
           </Link>
 
-          {/* 3. MY PROFILE / USER ACCOUNT */}
           {currentUser ? (
             <div
               className="Navbar-user-wrapper"
+              ref={accountRef}
               onMouseEnter={() => setAccountMenuOpen(true)}
               onMouseLeave={() => setAccountMenuOpen(false)}
             >
@@ -480,12 +447,11 @@ const Navbar = () => {
                   <span className="Navbar-user-name">{currentUser.name}</span>
                 </div>
                 <ChevronDown
-                  size={14}
+                  size={15}
                   className={`Navbar-user-chevron ${accountMenuOpen ? "open" : ""}`}
                 />
               </Link>
 
-              {/* Attractive Dropdown Menu */}
               {accountMenuOpen && (
                 <div className="Navbar-user-dropdown">
                   <div className="Navbar-user-dropdown-header">
@@ -548,7 +514,7 @@ const Navbar = () => {
                     className="Navbar-user-dropdown-logout"
                     onClick={handleLogout}
                   >
-                    <LogOut size={16} />
+                    <LogOut size={17} />
                     <span>Sign Out</span>
                   </button>
                 </div>
@@ -561,23 +527,22 @@ const Navbar = () => {
               aria-label="Sign In"
               title="Sign In"
             >
-              <UserRound size={17} />
+              <UserRound size={18} />
               <span>Sign In</span>
             </Link>
           )}
 
           {/* MOBILE MENU BUTTON */}
           <button
+            type="button"
             className="Navbar-mobile-toggle"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-label="Toggle navigation"
             aria-expanded={mobileMenuOpen}
           >
-            {mobileMenuOpen ? <X size={27} /> : <Menu size={27} />}
+            {mobileMenuOpen ? <X size={26} /> : <Menu size={26} />}
           </button>
-
         </div>
-
       </div>
 
       {/* MOBILE OVERLAY */}
@@ -595,37 +560,28 @@ const Navbar = () => {
         }`}
         aria-hidden={!mobileMenuOpen}
       >
-
         <div className="Navbar-mobile-header">
-
-          <Link
-            to="/"
-            className="Navbar-mobile-logo"
-            onClick={closeMobileMenu}
-          >
+          <Link to="/" className="Navbar-mobile-logo" onClick={closeMobileMenu}>
             <img src={logo} alt="Farmtech Agro" />
           </Link>
 
           <button
+            type="button"
             className="Navbar-mobile-close"
             onClick={closeMobileMenu}
             aria-label="Close menu"
           >
-            <X size={25} />
+            <X size={24} />
           </button>
-
         </div>
 
         <div className="Navbar-mobile-content">
-
           {/* MOBILE CATEGORIES */}
           <div className="Navbar-mobile-category">
-
             <button
+              type="button"
               className="Navbar-mobile-category-btn"
-              onClick={() =>
-                setMobileCategoryOpen((prev) => !prev)
-              }
+              onClick={() => setMobileCategoryOpen((prev) => !prev)}
               aria-expanded={mobileCategoryOpen}
             >
               <span>
@@ -635,31 +591,25 @@ const Navbar = () => {
 
               <ChevronDown
                 size={19}
-                className={
-                  mobileCategoryOpen
-                    ? "Navbar-mobile-chevron-open"
-                    : ""
-                }
+                className={mobileCategoryOpen ? "Navbar-mobile-chevron-open" : ""}
               />
             </button>
 
             <div
               className={`Navbar-mobile-category-list ${
-                mobileCategoryOpen
-                  ? "Navbar-mobile-category-list-open"
-                  : ""
+                mobileCategoryOpen ? "Navbar-mobile-category-list-open" : ""
               }`}
             >
               {categoriesLoading && (
-                <div style={{ padding: "12px", color: "#94a3b8", fontSize: "13px" }}>
-                  Loading categories...
-                </div>
+                <div className="Navbar-mobile-category-state">Loading categories...</div>
               )}
+
               {!categoriesLoading &&
                 categories.map((category) => {
                   const catName = category.name;
                   const Icon = getCategoryIcon(catName);
-                  const hasBoth = category.productsCount > 0 && category.machineryCount > 0;
+                  const hasBoth =
+                    category.productsCount > 0 && category.machineryCount > 0;
 
                   return (
                     <div
@@ -710,12 +660,11 @@ const Navbar = () => {
                   );
                 })}
             </div>
-
           </div>
 
           {/* MOBILE NAVIGATION LINKS */}
           <div className="Navbar-mobile-links">
-            {navLinks.map((item) => (
+            {NAV_LINKS.map((item) => (
               <NavLink
                 to={item.link}
                 key={item.title}
@@ -726,14 +675,13 @@ const Navbar = () => {
                 }
               >
                 {item.title}
-                <ArrowRight size={16} />
+                <ArrowRight size={17} />
               </NavLink>
             ))}
           </div>
 
           {/* MOBILE ACCOUNT ACTIONS */}
           <div className="Navbar-mobile-actions">
-
             {currentUser ? (
               <>
                 <div className="Navbar-mobile-user-card">
@@ -746,108 +694,57 @@ const Navbar = () => {
                   </div>
                 </div>
 
-                <Link
-                  to="/account?tab=profile"
-                  onClick={closeMobileMenu}
-                  style={{ display: "flex", alignItems: "center", gap: "10px" }}
-                >
+                <Link to="/account?tab=profile" onClick={closeMobileMenu}>
                   <UserRound size={18} />
                   My Profile
                 </Link>
 
-                <Link
-                  to="/account?tab=orders"
-                  onClick={closeMobileMenu}
-                  style={{ display: "flex", alignItems: "center", gap: "10px" }}
-                >
+                <Link to="/account?tab=orders" onClick={closeMobileMenu}>
                   <Package size={18} />
                   My Orders
                 </Link>
 
-                <Link
-                  to="/account?tab=address"
-                  onClick={closeMobileMenu}
-                  style={{ display: "flex", alignItems: "center", gap: "10px" }}
-                >
+                <Link to="/account?tab=address" onClick={closeMobileMenu}>
                   <MapPin size={18} />
                   My Address
                 </Link>
 
-                <Link
-                  to="/account?tab=enquiries"
-                  onClick={closeMobileMenu}
-                  style={{ display: "flex", alignItems: "center", gap: "10px" }}
-                >
+                <Link to="/account?tab=enquiries" onClick={closeMobileMenu}>
                   <Tractor size={18} />
                   Machinery Enquiries
                 </Link>
 
-                <Link
-                  to="/account?tab=help"
-                  onClick={closeMobileMenu}
-                  style={{ display: "flex", alignItems: "center", gap: "10px" }}
-                >
+                <Link to="/account?tab=help" onClick={closeMobileMenu}>
                   <HelpCircle size={18} />
                   Help Center
                 </Link>
 
                 <button
                   type="button"
+                  className="Navbar-mobile-logout-btn"
                   onClick={() => {
                     handleLogout();
                     closeMobileMenu();
                   }}
-                  style={{
-                    background: "#fef2f2",
-                    border: "1px solid #fecaca",
-                    color: "#b91c1c",
-                    padding: "10px 14px",
-                    borderRadius: "8px",
-                    fontWeight: "600",
-                    fontSize: "13px",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    cursor: "pointer",
-                    textAlign: "left",
-                    marginTop: "4px",
-                  }}
                 >
-                  <LogOut size={16} /> Sign Out
+                  <LogOut size={17} /> Sign Out
                 </button>
               </>
             ) : (
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+              <div className="Navbar-mobile-auth-grid">
                 <Link
                   to="/login"
+                  className="Navbar-mobile-auth-primary"
                   onClick={closeMobileMenu}
-                  style={{
-                    backgroundColor: "#166534",
-                    color: "#ffffff",
-                    padding: "9px 12px",
-                    borderRadius: "8px",
-                    textAlign: "center",
-                    fontWeight: "600",
-                    fontSize: "13px",
-                  }}
                 >
                   Sign In
                 </Link>
                 <Link
                   to="/register"
+                  className="Navbar-mobile-auth-secondary"
                   onClick={closeMobileMenu}
-                  style={{
-                    backgroundColor: "#f8fafc",
-                    border: "1px solid #cbd5e1",
-                    color: "#334155",
-                    padding: "9px 12px",
-                    borderRadius: "8px",
-                    textAlign: "center",
-                    fontWeight: "600",
-                    fontSize: "13px",
-                  }}
                 >
-                  Create User
+                  Create Account
                 </Link>
               </div>
             )}
@@ -861,18 +758,14 @@ const Navbar = () => {
               <ShoppingCart size={19} />
               My Cart {cartCount > 0 && `(${cartCount})`}
             </Link>
-
           </div>
 
           <div className="Navbar-mobile-footer">
             <Sprout size={20} />
             <p>Growing A Better Future Together</p>
           </div>
-
         </div>
-
       </aside>
-
     </header>
   );
 };

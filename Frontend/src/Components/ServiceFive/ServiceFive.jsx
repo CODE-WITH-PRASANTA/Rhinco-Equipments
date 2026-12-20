@@ -8,9 +8,9 @@ import tractorImage from "../../assets/service-5.png";
 ========================================= */
 
 const categories = [
-  "Tractor",
-  "Harvester",
-  "Power Tiller",
+  "Tractor Attachments",
+  "Loader Attachments",
+  "Farm Implements",
   "Other Equipment",
 ];
 
@@ -26,13 +26,13 @@ const machineModels = [
 ];
 
 const services = [
-  "General Servicing",
-  "Engine Repair",
-  "Hydraulic Repair",
-  "Electrical Repair",
-  "Brake & Clutch Service",
-  "Emergency Breakdown",
-  "Other Service",
+  "Tractor Attachment Price List",
+  "Tractor Loader Attachment Quote",
+  "Agricultural Equipment in Cuttack",
+  "Tractor Attachments in Odisha",
+  "Bhubaneswar Dealer Enquiry",
+  "Spare Parts & Maintenance",
+  "Pan-India Farm Equipment Dispatch",
 ];
 
 /* =========================================
@@ -95,8 +95,6 @@ const FieldIcon = ({ type }) => (
 
 /* =========================================
    CUSTOM SELECT
-   Native <select> popups cannot be styled or
-   width-matched, so we use our own dropdown.
 ========================================= */
 
 const CustomSelect = ({
@@ -176,7 +174,6 @@ const CustomSelect = ({
         </svg>
       </button>
 
-      {/* Hidden input keeps native "required" validation working */}
       {required && (
         <input
           className="ServiceFive__selectProxy"
@@ -224,9 +221,6 @@ const CustomSelect = ({
 
 /* =========================================
    VISUAL VIEWPORT HOOK
-   Sizes the popup overlay to what the user
-   actually sees, even if the page overflows
-   horizontally. Also locks page scroll.
 ========================================= */
 
 const useVisibleViewport = (active) => {
@@ -278,7 +272,7 @@ const useVisibleViewport = (active) => {
 };
 
 /* =========================================
-   SUCCESS POPUP (outside component = no remount)
+   SUCCESS POPUP
 ========================================= */
 
 const SuccessPopup = ({ onClose, onContinue }) => {
@@ -337,7 +331,7 @@ const SuccessPopup = ({ onClose, onContinue }) => {
         <div className="ServiceFive__successContent">
           <span className="ServiceFive__successTopLabel">
             <span />
-            SUCCESSFULLY SUBMITTED
+            RHINO ENQUIRY RECEIVED
             <span />
           </span>
 
@@ -347,8 +341,8 @@ const SuccessPopup = ({ onClose, onContinue }) => {
           </h2>
 
           <p>
-            Thank you for choosing Farmtech Agro Service Solutions. Your
-            appointment request has been received successfully.
+            Thank you for choosing RHINO. Your request for tractor attachments,
+            agricultural equipment, or service support has been received.
           </p>
         </div>
 
@@ -369,8 +363,8 @@ const SuccessPopup = ({ onClose, onContinue }) => {
           <div className="ServiceFive__confirmationText">
             <h4>What's Next?</h4>
             <p>
-              Our service team will contact you shortly regarding your
-              appointment.
+              Our Cuttack &amp; Bhubaneswar team will share the tractor
+              attachment price list or call you at +91 95831 95951.
             </p>
           </div>
         </div>
@@ -389,7 +383,7 @@ const SuccessPopup = ({ onClose, onContinue }) => {
         </button>
 
         <div className="ServiceFive__successFooter">
-          FARMTECH AGRO SERVICE SOLUTIONS
+          RHINO · TRACTOR ATTACHMENTS &amp; AGRICULTURAL EQUIPMENT
         </div>
       </div>
     </div>
@@ -404,9 +398,9 @@ const ServiceFive = () => {
   const initialFormData = {
     customerName: "",
     mobileNumber: "",
-    machineCategory: "Tractor",
+    machineCategory: "Tractor Attachments",
     machineModel: "",
-    serviceRequired: "General Servicing",
+    serviceRequired: "Tractor Attachment Price List",
     appointmentDate: "",
     serviceLocation: "",
     machineProblem: "",
@@ -427,7 +421,7 @@ const ServiceFive = () => {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    console.log("Appointment Details:", formData);
+    console.log("RHINO Appointment / Price Enquiry:", formData);
     setSubmitted(true);
   };
 
@@ -448,24 +442,25 @@ const ServiceFive = () => {
           <div className="ServiceFive__leftContent">
             <div className="ServiceFive__eyebrow">
               <span />
-              BOOK A SERVICE
+              RHINO · PRICE LIST &amp; BOOKING
             </div>
 
             <h2 className="ServiceFive__title">
-              Book a Service
-              <span>Appointment</span>
+              Tractor Attachments
+              <span> &amp; Service Booking</span>
             </h2>
 
             <p className="ServiceFive__subtitle">
-              Schedule a service for your agricultural equipment. Our expert
-              technicians are ready to help you.
+              Quality Tractor Attachments &amp; Agricultural Implements for
+              Modern Farming. Request the tractor attachment price list near
+              Cuttack, Bhubaneswar, Odisha, or across India.
             </p>
           </div>
 
           <div className="ServiceFive__imageWrapper">
             <img
               src={tractorImage}
-              alt="Agricultural tractor service"
+              alt="RHINO tractor attachments and agricultural equipment in Cuttack and Bhubaneswar, Odisha"
               className="ServiceFive__image"
             />
           </div>
@@ -505,7 +500,7 @@ const ServiceFive = () => {
                     id="ServiceFive-mobile"
                     type="tel"
                     name="mobileNumber"
-                    placeholder="Enter mobile number"
+                    placeholder="Enter 10-digit mobile number"
                     value={formData.mobileNumber}
                     onChange={handleChange}
                     pattern="[0-9]{10}"
@@ -518,7 +513,7 @@ const ServiceFive = () => {
 
             <div className="ServiceFive__field">
               <label>
-                Machine Category <span>*</span>
+                Equipment Category <span>*</span>
               </label>
 
               <div className="ServiceFive__radioGroup">
@@ -541,7 +536,7 @@ const ServiceFive = () => {
             <div className="ServiceFive__grid">
               <div className="ServiceFive__field">
                 <label htmlFor="ServiceFive-model">
-                  Select Machine Model <span>*</span>
+                  Select Tractor Brand <span>*</span>
                 </label>
 
                 <CustomSelect
@@ -550,7 +545,7 @@ const ServiceFive = () => {
                   value={formData.machineModel}
                   onChange={handleChange}
                   options={machineModels}
-                  placeholder="Select machine model"
+                  placeholder="Select tractor brand"
                   icon="machine"
                   required
                 />
@@ -558,7 +553,7 @@ const ServiceFive = () => {
 
               <div className="ServiceFive__field">
                 <label htmlFor="ServiceFive-service">
-                  Service Required <span>*</span>
+                  Price List / Service Required <span>*</span>
                 </label>
 
                 <CustomSelect
@@ -567,7 +562,7 @@ const ServiceFive = () => {
                   value={formData.serviceRequired}
                   onChange={handleChange}
                   options={services}
-                  placeholder="Select service"
+                  placeholder="Select requirement"
                   icon="service"
                 />
               </div>
@@ -576,7 +571,7 @@ const ServiceFive = () => {
             <div className="ServiceFive__grid">
               <div className="ServiceFive__field">
                 <label htmlFor="ServiceFive-date">
-                  Preferred Appointment Date <span>*</span>
+                  Preferred Date <span>*</span>
                 </label>
 
                 <div className="ServiceFive__inputWrap">
@@ -595,7 +590,7 @@ const ServiceFive = () => {
 
               <div className="ServiceFive__field">
                 <label htmlFor="ServiceFive-location">
-                  Service Location <span>*</span>
+                  City / Service Location <span>*</span>
                 </label>
 
                 <div className="ServiceFive__inputWrap">
@@ -604,7 +599,7 @@ const ServiceFive = () => {
                     id="ServiceFive-location"
                     type="text"
                     name="serviceLocation"
-                    placeholder="Village, District, PIN Code"
+                    placeholder="Cuttack, Bhubaneswar, Odisha, PIN"
                     value={formData.serviceLocation}
                     onChange={handleChange}
                     required
@@ -615,7 +610,8 @@ const ServiceFive = () => {
 
             <div className="ServiceFive__field">
               <label htmlFor="ServiceFive-problem">
-                Describe Your Machine Problem <span>*</span>
+                Attachment / Tractor Agriculture Equipment Price Details{" "}
+                <span>*</span>
               </label>
 
               <div className="ServiceFive__textareaWrap">
@@ -623,7 +619,7 @@ const ServiceFive = () => {
                 <textarea
                   id="ServiceFive-problem"
                   name="machineProblem"
-                  placeholder="Describe the issue..."
+                  placeholder="Specify tractor HP, loader/implement requirement, or service issue..."
                   value={formData.machineProblem}
                   onChange={handleChange}
                   rows={3}
@@ -634,20 +630,16 @@ const ServiceFive = () => {
 
             <button type="submit" className="ServiceFive__submit">
               <span>➤</span>
-              Submit Appointment
+              Submit Enquiry &amp; Appointment
             </button>
           </form>
         </div>
       </div>
 
-      {/* PORTAL: popup lives outside all parent layout containers */}
       {submitted &&
         typeof document !== "undefined" &&
         createPortal(
-          <SuccessPopup
-            onClose={closePopup}
-            onContinue={handleContinue}
-          />,
+          <SuccessPopup onClose={closePopup} onContinue={handleContinue} />,
           document.body
         )}
     </section>

@@ -1,4 +1,3 @@
-
 import React from "react";
 import {
   Wrench,
@@ -10,7 +9,6 @@ import {
   ClipboardList,
   Settings,
   MessageCircle,
-  CalendarDays,
   Headset,
   ArrowRight,
 } from "lucide-react";
@@ -23,7 +21,7 @@ const ServiceThree = () => {
     {
       icon: <House />,
       title: "Doorstep",
-      subtitle: "Convenience",
+      subtitle: "Odisha Support",
     },
     {
       icon: <HardHat />,
@@ -38,15 +36,15 @@ const ServiceThree = () => {
     {
       icon: <BadgeCheck />,
       title: "Genuine",
-      subtitle: "Parts",
+      subtitle: "Attachments",
     },
   ];
 
   const services = [
-    "Doorstep machine servicing",
-    "Emergency breakdown support",
-    "Technician visit booking",
-    "Service location selection",
+    "Doorstep tractor attachments servicing",
+    "Agricultural equipment in Cuttack & support",
+    "Emergency breakdown & loader repair",
+    "Bhubaneswar, Odisha & pan-India dispatch",
   ];
 
   const supportServices = [
@@ -62,27 +60,25 @@ const ServiceThree = () => {
     },
     {
       icon: <Wrench />,
-      title: "Breakdown",
+      title: "Attachment",
       subtitle: "troubleshooting",
     },
     {
       icon: <MessageCircle />,
-      title: "Service updates",
-      subtitle: "and guidance",
+      title: "Price list &",
+      subtitle: "quote guidance",
     },
   ];
 
   return (
     <section className="ServiceThree">
       <div className="ServiceThree-container">
-
         {/* LEFT CONTENT */}
         <div className="ServiceThree-content">
-
           {/* BRAND BADGE */}
           <div className="ServiceThree-badge">
             <Wrench size={25} strokeWidth={2.8} />
-            <span>FARMTECH AGRO SERVICE SOLUTIONS</span>
+            <span>RHINO · TRACTOR ATTACHMENTS &amp; ON-SITE SUPPORT</span>
           </div>
 
           {/* HEADING */}
@@ -94,18 +90,20 @@ const ServiceThree = () => {
 
           {/* DESCRIPTION */}
           <p className="ServiceThree-description">
-            Professional agricultural machinery servicing at your farm,
-            field or workplace — delivered by trained technicians with
-            dependable support.
+            Dependable field servicing for{" "}
+            <strong>tractor attachments in Odisha</strong>,{" "}
+            <strong>agricultural equipment in Cuttack</strong>, and{" "}
+            <strong>tractor loader attachments near Bhubaneswar</strong>. From
+            on-site repairs to the latest{" "}
+            <strong>tractor attachment price list</strong>, RHINO supports
+            modern farming across India.
           </p>
 
           {/* FEATURE CARDS */}
           <div className="ServiceThree-features">
             {features.map((feature, index) => (
               <div className="ServiceThree-feature" key={index}>
-                <div className="ServiceThree-feature-icon">
-                  {feature.icon}
-                </div>
+                <div className="ServiceThree-feature-icon">{feature.icon}</div>
 
                 <h4>
                   {feature.title}
@@ -129,9 +127,7 @@ const ServiceThree = () => {
           <div className="ServiceThree-support-services">
             {supportServices.map((service, index) => (
               <div className="ServiceThree-support-item" key={index}>
-                <div className="ServiceThree-support-icon">
-                  {service.icon}
-                </div>
+                <div className="ServiceThree-support-icon">{service.icon}</div>
 
                 <h4>
                   {service.title}
@@ -143,36 +139,35 @@ const ServiceThree = () => {
 
           {/* CTA BUTTONS */}
           <div className="ServiceThree-actions">
-            
+            <a href="/contact" className="ServiceThree-book-btn">
+              <span>Request Price List</span>
+              <ArrowRight size={18} className="ServiceThree-arrow" />
+            </a>
 
-            <a
-              href="tel:+91337092269"
-              className="ServiceThree-support-btn"
-            >
-              <Headset size={27} />
-              <span>Request Service Support</span>
+            <a href="tel:+919583195951" className="ServiceThree-support-btn">
+              <Headset size={22} />
+              <span>Call +91 95831 95951</span>
             </a>
           </div>
-
         </div>
 
         {/* RIGHT IMAGE */}
         <div className="ServiceThree-visual">
           <div className="ServiceThree-image-wrapper">
-
             <div className="ServiceThree-image-corner"></div>
 
             <img
               src={ServiceImage}
-              alt="Farmtech Agro on-site tractor servicing by professional technicians"
+              alt="RHINO on-site servicing for tractor attachments and agricultural equipment in Odisha"
               className="ServiceThree-image"
             />
 
             <div className="ServiceThree-image-overlay">
-              <span>FARMTECH AGRO SERVICES</span>
-              <h3>Expert Service at Your Doorstep</h3>
+              <span>RHINO · CUTTACK &amp; BHUBANESWAR</span>
+              <h3>Tractor Implements &amp; Attachments Support</h3>
               <p>
-                Professional care for your agricultural machinery.
+                Professional on-site care for agriculture and farm equipment in
+                India.
               </p>
             </div>
 
@@ -180,10 +175,8 @@ const ServiceThree = () => {
               <BadgeCheck size={21} />
               <span>Professional On-Site Support</span>
             </div>
-
           </div>
         </div>
-
       </div>
     </section>
   );

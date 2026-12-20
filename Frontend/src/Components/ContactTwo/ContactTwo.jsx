@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import {
   UserRound,
@@ -8,6 +7,7 @@ import {
   Send,
   Leaf,
   CheckCircle2,
+  AlertCircle,
   Headset,
   ArrowUpRight,
   ShieldCheck,
@@ -15,8 +15,8 @@ import {
 
 import Farmer from "../../assets/farmer.png";
 import "./ContactTwo.css";
-const API_URL = import.meta.env.VITE_API_URL;
 
+const API_URL = import.meta.env.VITE_API_URL;
 const ENQUIRIES_API = `${API_URL}/enquiries`;
 
 const ContactTwo = () => {
@@ -56,10 +56,10 @@ const ContactTwo = () => {
           name: formData.name,
           email: formData.email,
           phone: "Not Provided",
-          subject: formData.subject || "General Contact Inquiry",
+          subject: formData.subject || "RHINO Tractor Attachment Enquiry",
           message: formData.message,
           enquiryType: "General Contact",
-          productOrEquipment: "Website Contact Form",
+          productOrEquipment: "RHINO Tractor Attachments & Implements",
         }),
       });
 
@@ -73,7 +73,9 @@ const ContactTwo = () => {
           message: "",
         });
       } else {
-        setErrorMessage(data.message || "Failed to submit enquiry. Please try again.");
+        setErrorMessage(
+          data.message || "Failed to submit enquiry. Please try again."
+        );
       }
     } catch (err) {
       console.error("Enquiry submission failed:", err);
@@ -85,50 +87,37 @@ const ContactTwo = () => {
 
   return (
     <section className="ContactTwo-section" id="send-message">
-
       <div className="ContactTwo-container">
-
-        {/* LEFT IMAGE SECTION */}
-
+        {/* LEFT VISUAL CARD (MATCHES RIGHT COLUMN HEIGHT) */}
         <div className="ContactTwo-visual">
-
-          <div className="ContactTwo-image-bg"></div>
-
-          <div className="ContactTwo-image-decoration">
-            <Leaf size={35} />
-          </div>
-
           <div className="ContactTwo-image">
-
             <img
               src={Farmer}
-              alt="Farmer representing agriculture and our community"
+              alt="RHINO tractor attachments and agricultural equipment support in Odisha"
               loading="lazy"
             />
-
+            <div className="ContactTwo-image-overlay"></div>
           </div>
 
-          {/* FLOATING EXPERIENCE CARD */}
+          <div className="ContactTwo-image-decoration" aria-hidden="true">
+            <Leaf size={26} />
+          </div>
 
-          <div className="ContactTwo-floating-card">
-
+          <a
+            href="tel:+919583195951"
+            className="ContactTwo-floating-card"
+          >
             <div className="ContactTwo-floating-icon">
-              <Headset size={23} />
+              <Headset size={21} />
             </div>
 
             <div>
-              <strong>We're Here To Help</strong>
-              <span>Let's grow together</span>
+              <strong>RHINO Support Desk</strong>
+              <span>+91 95831 95951 · Odisha &amp; India</span>
             </div>
 
-            <ArrowUpRight
-              className="ContactTwo-floating-arrow"
-              size={20}
-            />
-
-          </div>
-
-          {/* IMAGE BOTTOM BADGE */}
+            <ArrowUpRight className="ContactTwo-floating-arrow" size={18} />
+          </a>
 
           <div className="ContactTwo-image-caption">
             <div className="ContactTwo-caption-icon">
@@ -136,53 +125,44 @@ const ContactTwo = () => {
             </div>
 
             <div>
-              <strong>Connecting People</strong>
-              <span>Creating Better Opportunities</span>
+              <strong>Modern Farming Implements</strong>
+              <span>Cuttack · Bhubaneswar · Pan-India</span>
             </div>
           </div>
-
         </div>
 
         {/* RIGHT CONTACT CONTENT */}
-
         <div className="ContactTwo-content">
+          <div className="ContactTwo-header-block">
+            <div className="ContactTwo-label">
+              <span className="ContactTwo-label-line"></span>
+              <Leaf size={16} />
+              <span>RHINO · GET IN TOUCH</span>
+            </div>
 
-          {/* SECTION LABEL */}
+            <div className="ContactTwo-heading">
+              <h2>
+                Request Tractor Attachment
+                <span> Prices &amp; Quotes.</span>
+              </h2>
 
-          <div className="ContactTwo-label">
-            <span className="ContactTwo-label-line"></span>
-            <Leaf size={16} />
-            <span>GET IN TOUCH</span>
+              <p className="ContactTwo-description">
+                Quality Tractor Attachments &amp; Agricultural Implements for Modern
+                Farming. Ask RHINO for the latest{" "}
+                <strong>tractor attachment price list</strong> in Cuttack and
+                Bhubaneswar, loader attachment dealers, or farm equipment
+                availability across Odisha and India.
+              </p>
+            </div>
           </div>
 
-          {/* HEADING */}
-
-          <div className="ContactTwo-heading">
-
-            <h2>
-              Let's Start A
-              <span> Conversation.</span>
-            </h2>
-
-            <p className="ContactTwo-description">
-              Have a question, an idea, or need assistance?
-              We'd love to hear from you. Send us a message
-              and our team will get back to you.
-            </p>
-
-          </div>
-
-          {/* FORM */}
-
-          <form
-            className="ContactTwo-form"
-            onSubmit={handleSubmit}
-          >
-
+          <form className="ContactTwo-form" onSubmit={handleSubmit}>
             <div className="ContactTwo-form-heading">
               <div>
                 <h3>Send Us A Message</h3>
-                <p>Fill in your details below.</p>
+                <p>
+                  2nd Floor, Naya Chowk, Madhupatna, Cuttack, Odisha – 753010
+                </p>
               </div>
 
               <div className="ContactTwo-form-icon">
@@ -190,36 +170,30 @@ const ContactTwo = () => {
               </div>
             </div>
 
-            {/* SUCCESS MESSAGE */}
-
             {success && (
-              <div className="ContactTwo-success">
+              <div className="ContactTwo-success" role="status">
                 <CheckCircle2 size={21} />
                 <span>
-                  Your message has been submitted successfully! Our team will contact you shortly.
+                  Your enquiry has been submitted to RHINO! Our team in Cuttack
+                  &amp; Bhubaneswar will contact you shortly.
                 </span>
               </div>
             )}
 
-            {/* ERROR MESSAGE */}
             {errorMessage && (
-              <div style={{ padding: '12px 16px', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', color: '#b91c1c', fontSize: '14px', marginBottom: '16px' }}>
-                {errorMessage}
+              <div className="ContactTwo-error" role="alert">
+                <AlertCircle size={20} />
+                <span>{errorMessage}</span>
               </div>
             )}
 
-            {/* NAME + EMAIL */}
-
             <div className="ContactTwo-fields">
-
               <div className="ContactTwo-input-group">
-
                 <label htmlFor="contacttwo-name">
                   Your Name <span>*</span>
                 </label>
 
                 <div className="ContactTwo-input-wrapper">
-
                   <UserRound size={19} />
 
                   <input
@@ -232,19 +206,15 @@ const ContactTwo = () => {
                     autoComplete="name"
                     required
                   />
-
                 </div>
-
               </div>
 
               <div className="ContactTwo-input-group">
-
                 <label htmlFor="contacttwo-email">
                   Email Address <span>*</span>
                 </label>
 
                 <div className="ContactTwo-input-wrapper">
-
                   <Mail size={19} />
 
                   <input
@@ -257,91 +227,65 @@ const ContactTwo = () => {
                     autoComplete="email"
                     required
                   />
-
                 </div>
-
               </div>
-
             </div>
 
-            {/* SUBJECT */}
-
             <div className="ContactTwo-input-group">
-
-              <label htmlFor="contacttwo-subject">
-                Subject
-              </label>
+              <label htmlFor="contacttwo-subject">Subject</label>
 
               <div className="ContactTwo-input-wrapper">
-
                 <BookOpen size={19} />
 
                 <input
                   id="contacttwo-subject"
                   type="text"
                   name="subject"
-                  placeholder="What is this regarding?"
+                  placeholder="e.g., Tractor Loader Price List, Rotavator Enquiry"
                   value={formData.subject}
                   onChange={handleChange}
                 />
-
               </div>
-
             </div>
 
-            {/* MESSAGE */}
-
             <div className="ContactTwo-input-group">
-
               <label htmlFor="contacttwo-message">
                 Your Message <span>*</span>
               </label>
 
               <div className="ContactTwo-textarea-wrapper">
-
                 <MessageSquare size={19} />
 
                 <textarea
                   id="contacttwo-message"
                   name="message"
-                  placeholder="Write your message here..."
+                  placeholder="Share your tractor HP, required attachments, or delivery city..."
                   value={formData.message}
                   onChange={handleChange}
                   required
                 />
-
               </div>
-
             </div>
-
-            {/* SUBMIT */}
 
             <button
               type="submit"
               className="ContactTwo-submit"
               disabled={loading}
-              style={{ opacity: loading ? 0.7 : 1, cursor: loading ? 'not-allowed' : 'pointer' }}
             >
               <span>{loading ? "Sending..." : "Send Your Message"}</span>
               <Send size={19} />
             </button>
 
-            {/* FORM FOOTER */}
-
             <div className="ContactTwo-form-footer">
               <ShieldCheck size={16} />
-
               <span>
-                Your information is safe with us.
+                Your information is safe with RHINO · Direct support at +91
+                95831 95951.
               </span>
             </div>
-
           </form>
-
         </div>
-
       </div>
-
     </section>
   );
 };

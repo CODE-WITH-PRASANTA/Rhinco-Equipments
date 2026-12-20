@@ -1,4 +1,3 @@
-
 /* =========================================
    SERVICE THREE - PREMIUM COMPACT DESIGN
 ========================================= */
@@ -44,7 +43,6 @@
   gap: 22px;
   padding: 18px 18px 18px 25px;
 
-  /* Height is determined by left content */
   min-height: unset;
   height: auto;
 
@@ -151,6 +149,11 @@
   line-height: 1.65;
 }
 
+.ServiceThree-description strong {
+  color: var(--ServiceThree-dark);
+  font-weight: 700;
+}
+
 /* =========================================
    FEATURE CARDS
 ========================================= */
@@ -184,7 +187,7 @@
 .ServiceThree-feature:hover {
   transform: translateY(-4px);
   background: #e6f7d5;
-  box-shadow: 0 8px 18px rgba(8, 124, 25, 0.10);
+  box-shadow: 0 8px 18px rgba(8, 124, 25, 0.1);
 }
 
 .ServiceThree-feature-icon {
@@ -363,8 +366,6 @@
   transition: all 0.3s ease;
 }
 
-/* BOOK BUTTON */
-
 .ServiceThree-book-btn {
   color: #ffffff;
 
@@ -390,8 +391,6 @@
   transform: translateX(5px);
 }
 
-/* SUPPORT BUTTON */
-
 .ServiceThree-support-btn {
   color: #0a6b19;
 
@@ -408,7 +407,6 @@
 
 /* =========================================
    RIGHT IMAGE SECTION
-   HEIGHT MATCHES LEFT CONTENT
 ========================================= */
 
 .ServiceThree-visual {
@@ -431,8 +429,6 @@
   box-shadow: 0 10px 25px rgba(25, 75, 20, 0.08);
 }
 
-/* IMAGE WRAPPER */
-
 .ServiceThree-image-wrapper {
   position: absolute;
   inset: 0;
@@ -443,8 +439,6 @@
 
   overflow: hidden;
 }
-
-/* GREEN CORNER */
 
 .ServiceThree-image-corner {
   position: absolute;
@@ -462,8 +456,6 @@
 
   pointer-events: none;
 }
-
-/* MAIN IMAGE */
 
 .ServiceThree-image {
   position: absolute;
@@ -487,8 +479,6 @@
   transform: scale(1.05);
   filter: saturate(1.1) contrast(1.03);
 }
-
-/* IMAGE OVERLAY */
 
 .ServiceThree-image-overlay {
   position: absolute;
@@ -536,8 +526,6 @@
   font-size: 13px;
   line-height: 1.5;
 }
-
-/* IMAGE TAG */
 
 .ServiceThree-image-tag {
   position: absolute;
@@ -743,7 +731,6 @@
     font-size: 10px;
   }
 
-  /* Image gets its own height on tablet */
   .ServiceThree-visual {
     height: 400px;
     min-height: 0;

@@ -1,4 +1,3 @@
-
 .ServiceFour {
   width: 100%;
   padding: 35px 24px;
@@ -21,7 +20,6 @@
   align-items: stretch;
   width: 100%;
   max-width: 1600px;
-  /* min-height: 440px; */
   margin: auto;
   background: #fff;
   border: 4px solid rgba(255, 255, 255, 0.95);
@@ -34,7 +32,7 @@
 
 .ServiceFour__imageSection {
   position: relative;
-  min-height: 440px;
+  min-height: 460px;
   overflow: hidden;
   isolation: isolate;
 }
@@ -42,11 +40,11 @@
 .ServiceFour__image {
   display: block;
   width: 100%;
-  height: 600px;
-  /* min-height: 440px; */
+  height: 655px;
   object-fit: cover;
   object-position: center;
-  transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1),
+  transition:
+    transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1),
     filter 0.8s ease;
   will-change: transform;
 }
@@ -97,7 +95,7 @@
   flex-direction: column;
   justify-content: center;
   min-width: 0;
-  padding: 30px 30px 26px 45px;
+  padding: 30px 30px 28px 45px;
   background: linear-gradient(135deg, #ffffff 15%, #f6fff1 100%);
 }
 
@@ -114,13 +112,13 @@
   background: linear-gradient(100deg, #e9fbdc, #d8f3c4);
   border-radius: 50px;
   box-shadow: 0 4px 10px rgba(43, 130, 25, 0.12);
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 800;
   letter-spacing: 0.2px;
 }
 
 .ServiceFour__brandIcon {
-  font-size: 25px;
+  font-size: 23px;
   line-height: 1;
 }
 
@@ -156,9 +154,24 @@
   max-width: 760px;
   margin: 0;
   color: #353535;
-  font-size: clamp(15px, 1.35vw, 21px);
+  font-size: clamp(15px, 1.25vw, 19px);
   font-weight: 450;
-  line-height: 1.55;
+  line-height: 1.6;
+}
+
+.ServiceFour__description strong {
+  color: #071b0a;
+  font-weight: 700;
+}
+
+.ServiceFour__phoneLink {
+  color: #126b0b;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.ServiceFour__phoneLink:hover {
+  text-decoration: underline;
 }
 
 /* BENEFITS */
@@ -168,7 +181,7 @@
   grid-template-columns: 1fr 1fr;
   column-gap: 24px;
   row-gap: 19px;
-  margin: 34px 0 32px;
+  margin: 30px 0 28px;
 }
 
 .ServiceFour__benefit {
@@ -177,7 +190,7 @@
   gap: 13px;
   min-width: 0;
   color: #161616;
-  font-size: clamp(14px, 1.25vw, 20px);
+  font-size: clamp(14px, 1.15vw, 18px);
   font-weight: 750;
   line-height: 1.4;
   transition: transform 0.25s ease, color 0.25s ease;
@@ -257,6 +270,32 @@
   font-size: clamp(12px, 1.05vw, 17px);
   font-weight: 700;
   line-height: 1.35;
+}
+
+/* CTA */
+
+.ServiceFour__actions {
+  margin-top: 22px;
+}
+
+.ServiceFour__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 13px 26px;
+  border-radius: 50px;
+  background: linear-gradient(135deg, #087c19, #00530e);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 8px 18px rgba(8, 124, 25, 0.18);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.ServiceFour__cta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px rgba(8, 124, 25, 0.26);
 }
 
 /* TABLET */
@@ -430,6 +469,10 @@
 
   .ServiceFour__supportText {
     font-size: 14px;
+  }
+
+  .ServiceFour__cta {
+    width: 100%;
   }
 }
 

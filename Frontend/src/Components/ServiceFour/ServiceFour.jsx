@@ -1,14 +1,13 @@
-
 import React from "react";
 import "./ServiceFour.css";
 import serviceFourImage from "../../assets/service-5.png";
 
 const ServiceFour = () => {
   const benefits = [
-    "Warranty Claim Assistance",
-    "Machine Inspection",
-    "Free Service Information",
-    "Expert Technical Guidance",
+    "Tractor Attachment Warranty Support",
+    "Agricultural Equipment Inspection",
+    "Tractor Attachment Price List Help",
+    "Odisha & Pan-India Guidance",
   ];
 
   const supportFeatures = [
@@ -75,12 +74,11 @@ const ServiceFour = () => {
   return (
     <section className="ServiceFour">
       <div className="ServiceFour__container">
-
         {/* Left Image Section */}
         <div className="ServiceFour__imageSection">
           <img
             src={serviceFourImage}
-            alt="Agricultural tractor warranty protection"
+            alt="RHINO tractor attachments warranty and agricultural equipment support in Odisha"
             className="ServiceFour__image"
           />
 
@@ -94,31 +92,36 @@ const ServiceFour = () => {
 
         {/* Right Content Section */}
         <div className="ServiceFour__content">
-
           <div className="ServiceFour__brand">
             <span className="ServiceFour__brandIcon">⚒</span>
-            <span>FARMTECH AGRO SERVICE SOLUTIONS</span>
+            <span>RHINO · TRACTOR ATTACHMENTS &amp; WARRANTY</span>
           </div>
 
           <h2 className="ServiceFour__heading">
-            Warranty & Technical{" "}
+            Warranty &amp; Technical{" "}
             <span>Support</span>
           </h2>
 
           <div className="ServiceFour__headingLine" />
 
           <p className="ServiceFour__description">
-            Reliable protection, expert guidance and dependable after-sales
-            care for your farming equipment.
+            Dependable after-sales protection for{" "}
+            <strong>tractor attachments in Odisha</strong>,{" "}
+            <strong>agricultural equipment in Cuttack</strong>, and{" "}
+            <strong>tractor loader attachments near Bhubaneswar</strong>.
+            Contact RHINO at{" "}
+            <a href="tel:+919583195951" className="ServiceFour__phoneLink">
+              +91 95831 95951
+            </a>{" "}
+            for warranty claims and{" "}
+            <strong>tractor implements &amp; attachments prices</strong> across
+            India.
           </p>
 
           {/* Benefits */}
           <div className="ServiceFour__benefits">
             {benefits.map((benefit, index) => (
-              <div
-                className="ServiceFour__benefit"
-                key={index}
-              >
+              <div className="ServiceFour__benefit" key={index}>
                 <span className="ServiceFour__check">
                   <svg viewBox="0 0 24 24" fill="none">
                     <path
@@ -139,10 +142,7 @@ const ServiceFour = () => {
           {/* Bottom Support Features */}
           <div className="ServiceFour__supportBox">
             {supportFeatures.map((feature, index) => (
-              <div
-                className="ServiceFour__supportItem"
-                key={index}
-              >
+              <div className="ServiceFour__supportItem" key={index}>
                 <div className="ServiceFour__supportIcon">
                   <Icon type={feature.icon} />
                 </div>
@@ -155,6 +155,12 @@ const ServiceFour = () => {
             ))}
           </div>
 
+          {/* Action Link */}
+          <div className="ServiceFour__actions">
+            <a href="/contact" className="ServiceFour__cta">
+              Request Price List &amp; Claim Support
+            </a>
+          </div>
         </div>
       </div>
     </section>

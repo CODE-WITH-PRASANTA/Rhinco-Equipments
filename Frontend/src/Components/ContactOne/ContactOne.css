@@ -1,4 +1,3 @@
-
 /* =========================================
    CONTACT ONE - MAIN SECTION
 ========================================= */
@@ -6,7 +5,7 @@
 .contactone-section {
   width: 100%;
   position: relative;
-  padding: 10px 6%;
+  padding: 85px 6%;
   background: #f6faf5;
   color: #203d29;
   font-family: "Inter", "Segoe UI", sans-serif;
@@ -54,6 +53,7 @@
 
 .contactone-container {
   width: 100%;
+  max-width: 1320px;
   margin: 0 auto;
   position: relative;
   z-index: 1;
@@ -66,7 +66,7 @@
 .contactone-heading {
   width: 100%;
   text-align: center;
-  margin-bottom: 65px;
+  margin-bottom: 60px;
 }
 
 /* SUBTITLE */
@@ -80,17 +80,19 @@
   color: #398b49;
   font-size: 12px;
   font-weight: 800;
-  letter-spacing: 2.5px;
+  letter-spacing: 2.2px;
 }
 
 .contactone-subtitle svg {
   color: #419b52;
+  flex-shrink: 0;
 }
 
 .contactone-subtitle-line {
   width: 30px;
   height: 1px;
   background: #79b77c;
+  flex-shrink: 0;
 }
 
 /* HEADING */
@@ -112,12 +114,17 @@
 
 .contactone-heading p {
   width: 100%;
-  max-width: 680px;
+  max-width: 780px;
   margin: 18px auto 0;
-  color: #829084;
+  color: #6d7d70;
   font-size: 15px;
   font-weight: 400;
   line-height: 1.9;
+}
+
+.contactone-heading p strong {
+  color: #2c4e35;
+  font-weight: 600;
 }
 
 /* =========================================
@@ -188,9 +195,9 @@
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(12, 38, 20, 0.12) 0%,
-    rgba(12, 38, 20, 0.05) 35%,
-    rgba(12, 38, 20, 0.8) 100%
+    rgba(12, 38, 20, 0.15) 0%,
+    rgba(12, 38, 20, 0.08) 35%,
+    rgba(12, 38, 20, 0.85) 100%
   );
   pointer-events: none;
 }
@@ -242,11 +249,12 @@
 
 .contactone-image-caption span {
   display: block;
-  margin-bottom: 7px;
+  margin-bottom: 6px;
   color: #c9f1c9;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
 }
 
 .contactone-image-caption h3 {
@@ -313,6 +321,7 @@
   background: #edf6eb;
   color: #398b49;
   border-radius: 12px;
+  text-decoration: none;
   transition: all 0.3s ease;
 }
 
@@ -404,7 +413,7 @@
 .contactone-info-content a {
   margin: 0;
   color: #405746;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   line-height: 1.7;
   overflow-wrap: anywhere;
@@ -413,7 +422,7 @@
 }
 
 .contactone-info-content p {
-  color: #879389;
+  color: #79877b;
   font-weight: 400;
 }
 
@@ -428,7 +437,7 @@
 .contactone-map-btn {
   width: 100%;
   min-height: 49px;
-  margin-top: 25px;
+  margin-top: auto;
   padding: 0 20px;
   display: flex;
   align-items: center;
@@ -457,6 +466,11 @@
 
 .contactone-map-btn:hover svg {
   transform: translate(3px, -3px);
+}
+
+/* Ensure space above button when card content is short */
+.contactone-info:last-of-type {
+  margin-bottom: 25px;
 }
 
 /* =========================================
@@ -510,9 +524,10 @@
 
 .contactone-bottom-left p {
   margin: 0;
-  color: #788b7b;
+  color: #6b7f6e;
   font-size: 13px;
   line-height: 1.7;
+  max-width: 680px;
 }
 
 /* CTA BUTTON */
@@ -532,6 +547,7 @@
   font-size: 13px;
   font-weight: 750;
   text-decoration: none;
+  cursor: pointer;
   transition: all 0.3s ease;
 }
 
@@ -555,7 +571,6 @@
 ========================================= */
 
 @media (max-width: 1024px) {
-
   .contactone-section {
     padding: 80px 5%;
   }
@@ -589,7 +604,6 @@
   .contactone-bottom {
     padding: 25px;
   }
-
 }
 
 /* =========================================
@@ -597,7 +611,6 @@
 ========================================= */
 
 @media (max-width: 768px) {
-
   .contactone-section {
     padding: 70px 5%;
   }
@@ -641,7 +654,6 @@
   .contactone-bottom-btn {
     width: 100%;
   }
-
 }
 
 /* =========================================
@@ -649,7 +661,6 @@
 ========================================= */
 
 @media (max-width: 480px) {
-
   .contactone-section {
     padding: 55px 17px;
   }
@@ -660,12 +671,12 @@
 
   .contactone-subtitle {
     font-size: 10px;
-    letter-spacing: 1.8px;
+    letter-spacing: 1.5px;
     gap: 8px;
   }
 
   .contactone-subtitle-line {
-    width: 20px;
+    width: 18px;
   }
 
   .contactone-heading h2 {
@@ -705,7 +716,12 @@
 
   .contactone-image-caption {
     left: 19px;
+    right: 19px;
     bottom: 19px;
+  }
+
+  .contactone-image-caption span {
+    font-size: 9.5px;
   }
 
   .contactone-image-caption h3 {
@@ -735,6 +751,10 @@
     margin-bottom: 20px;
   }
 
+  .contactone-info:last-of-type {
+    margin-bottom: 20px;
+  }
+
   .contactone-info-icon {
     width: 36px;
     height: 36px;
@@ -754,12 +774,11 @@
   .contactone-info-content strong,
   .contactone-info-content p,
   .contactone-info-content a {
-    font-size: 12px;
+    font-size: 12.5px;
   }
 
   .contactone-map-btn {
     min-height: 46px;
-    margin-top: 20px;
     font-size: 12px;
   }
 
@@ -786,14 +805,13 @@
   }
 
   .contactone-bottom-left p {
-    font-size: 11px;
+    font-size: 11.5px;
   }
 
   .contactone-bottom-btn {
     min-height: 47px;
     font-size: 12px;
   }
-
 }
 
 /* =========================================
@@ -801,18 +819,17 @@
 ========================================= */
 
 .contactone-map-btn:focus-visible,
-.contactone-bottom-btn:focus-visible {
+.contactone-bottom-btn:focus-visible,
+.contactone-location-icon:focus-visible {
   outline: 3px solid rgba(57, 139, 73, 0.3);
   outline-offset: 4px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-
   .contactone-section *,
   .contactone-section *::before,
   .contactone-section *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
-
 }

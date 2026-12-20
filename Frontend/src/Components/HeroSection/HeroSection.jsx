@@ -1,90 +1,125 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef, useCallback } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
   CheckCircle2,
   Sparkles,
   PhoneCall,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import "./HeroSection.css";
 
-import home1 from "../../assets/home-1.png";
-import home2 from "../../assets/home-2.png";
-import home3 from "../../assets/home-3.png";
-import home4 from "../../assets/home-4.png";
+import home1 from "../../assets/home-1.webp";
+import home2 from "../../assets/home-2.webp";
+import home3 from "../../assets/home-3.webp";
+import home4 from "../../assets/home-4.webp";
+import home5 from "../../assets/home-1.webp";
 
 const heroSlides = [
   {
     image: home1,
-    badge: "OEM CERTIFIED HEAVY-DUTY IMPLEMENTS",
-    titlePrefix: "Heavy-Duty Farm Machinery Built for",
-    titleHighlight: "Tough Indian Soil",
+    badge: "RHINO · TRACTOR ATTACHMENTS IN ODISHA",
+    titlePrefix: "Heavy-Duty Tractor Attachments Built for",
+    titleHighlight: "Modern Farming",
     description:
-      "Engineered for maximum field efficiency, low diesel consumption, and relentless durability. Explore certified tractor attachments, hydraulic tippers, and high-performance rotavators.",
+      "Engineered for maximum field efficiency, low diesel consumption, and relentless durability. Explore RHINO tractor attachments, hydraulic tippers, and high-performance rotavators across Cuttack & Bhubaneswar.",
     primaryBtn: { text: "Explore Machinery", link: "/machinery" },
-    secondaryBtn: { text: "Contact District Dealer", link: "/contact" },
+    secondaryBtn: { text: "Call +91 95831 95951", link: "/contact" },
     bullets: [
-      "Up to 50% Govt. Subsidy Approved",
+      "Agricultural equipment in Cuttack & Odisha",
       "Heavy-duty laser-cut chassis",
-      "Doorstep Farm Delivery Pan-India",
+      "Doorstep farm delivery pan-India",
     ],
   },
   {
     image: home2,
-    badge: "NEXT-GEN HARVEST & FIELD CARE",
-    titlePrefix: "Smart Agricultural Equipment That",
-    titleHighlight: "Multiplies Your Crop Yield",
+    badge: "TRACTOR ATTACHMENT PRICE LIST & QUOTES",
+    titlePrefix: "Transparent Tractor Attachment Price List &",
+    titleHighlight: "High-Yield Implements",
     description:
-      "Empower your farming with precision implements, seed-cum-fertilizer drills, and advanced crop care machinery designed to slash labor costs and maximize seasonal output.",
+      "Compare tractor implements & attachments prices near Cuttack and Bhubaneswar. Precision seed drills, cultivators, and crop-care gear built to slash labor costs.",
     primaryBtn: { text: "Browse Store Products", link: "/products" },
-    secondaryBtn: { text: "Request District Quote", link: "/contact" },
+    secondaryBtn: { text: "Request Price List", link: "/contact" },
     bullets: [
-      "Zero-till seed drill technology",
+      "Updated tractor agriculture equipment price",
       "Uniform seed & fertilizer depth",
-      "OEM Inspected & Field-Proven",
+      "OEM inspected & field-proven",
     ],
   },
   {
     image: home3,
-    badge: "HYDRAULIC TRANSPORT & LEVELING",
-    titlePrefix: "High-Payload Tractor Trolleys &",
+    badge: "TOP TRACTOR LOADER ATTACHMENT DEALERS IN BHUBANESWAR",
+    titlePrefix: "High-Payload Tractor Loaders &",
     titleHighlight: "Heavy Hydraulic Tippers",
     description:
-      "Dual-axle hydraulic trolleys, laser land levelers, and rugged earth-moving attachments built to withstand severe farm payloads and conquer unpaved terrain effortlessly.",
-    primaryBtn: { text: "Explore Trolleys & Levelers", link: "/machinery" },
+      "Dual-axle hydraulic trolleys, front-end loaders, and rugged earth-moving attachments serving Bhubaneswar, Cuttack, and Odisha with reliable farm-grade hydraulics.",
+    primaryBtn: { text: "Explore Loaders & Tippers", link: "/machinery" },
     secondaryBtn: { text: "Get Custom Spec Quote", link: "/contact" },
     bullets: [
       "Dual heavy-duty hydraulic rams",
       "Heavy payload rated axles",
-      "100% Tested Leak-Proof System",
+      "100% tested leak-proof system",
     ],
   },
   {
     image: home4,
-    badge: "NATIONWIDE FARMER SUPPORT",
-    titlePrefix: "Trusted by 50,000+ Prosperous",
-    titleHighlight: "Farmers Across 18 States",
+    badge: "AGRICULTURE & FARM EQUIPMENT IN INDIA",
+    titlePrefix: "Trusted Tractor Attachments for",
+    titleHighlight: "Agriculture Across India",
     description:
-      "Rhino's Equipment stands beside Indian agriculture with genuine OEM spare parts, transparent manufacturer pricing, and rapid district mechanic support.",
-    primaryBtn: { text: "Join Rhino Family", link: "/machinery" },
-    secondaryBtn: { text: "Locate Service Centers", link: "/contact" },
+      "From Madhupatna, Cuttack (753010) to farm belts nationwide, RHINO delivers genuine spare parts, transparent pricing, and fast technical support.",
+    primaryBtn: { text: "Join RHINO Family", link: "/machinery" },
+    secondaryBtn: { text: "Locate Service Desk", link: "/contact" },
     bullets: [
-      "18+ States authorized dealer network",
-      "Doorstep delivery with demo",
-      "24/7 Farmer Support Helpline",
+      "Authorized support in Odisha & India",
+      "Doorstep delivery with guidance",
+      "Direct helpline: +91 95831 95951",
+    ],
+  },
+  {
+    image: home5,
+    badge: "TRACTOR ATTACHMENTS FOR AGRICULTURE",
+    titlePrefix: "Precision Soil Preparation &",
+    titleHighlight: "Zero-Downtime Field Care",
+    description:
+      "Upgrade every tractor HP with field-tested harrows, ploughs, and attachments engineered for Odisha's red, alluvial, and deltaic soils.",
+    primaryBtn: { text: "View All Attachments", link: "/products" },
+    secondaryBtn: { text: "Book Demo / Enquiry", link: "/contact" },
+    bullets: [
+      "Multi-brand tractor compatibility",
+      "Genuine replacement components",
+      "Fast Cuttack & Bhubaneswar dispatch",
     ],
   },
 ];
 
+const SLIDE_DURATION = 5800;
+
 const HeroSection = () => {
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [direction, setDirection] = useState("next");
   const [isPaused, setIsPaused] = useState(false);
+  const [tabHidden, setTabHidden] = useState(false);
   const [imagesPreloaded, setImagesPreloaded] = useState(false);
   const slideTimerRef = useRef(null);
 
-  const SLIDE_DURATION = 5500;
+  const goToSlide = useCallback((index, dir = "next") => {
+    const total = heroSlides.length;
+    const normalized = ((index % total) + total) % total;
+    setDirection(dir);
+    setCurrentSlide(normalized);
+  }, []);
 
-  // Preload all hero slide images for instant, flicker-free presentation
+  const handleNext = useCallback(() => {
+    goToSlide(currentSlide + 1, "next");
+  }, [currentSlide, goToSlide]);
+
+  const handlePrev = useCallback(() => {
+    goToSlide(currentSlide - 1, "prev");
+  }, [currentSlide, goToSlide]);
+
+  // Preload all 5 hero images
   useEffect(() => {
     let loaded = 0;
     heroSlides.forEach((slide) => {
@@ -92,33 +127,38 @@ const HeroSection = () => {
       img.src = slide.image;
       const onDone = () => {
         loaded += 1;
-        if (loaded >= 1) {
-          setImagesPreloaded(true);
-        }
+        if (loaded >= 1) setImagesPreloaded(true);
       };
       img.onload = onDone;
       img.onerror = onDone;
     });
 
-    const fallbackTimer = setTimeout(() => {
-      setImagesPreloaded(true);
-    }, 400);
-
+    const fallbackTimer = setTimeout(() => setImagesPreloaded(true), 400);
     return () => clearTimeout(fallbackTimer);
   }, []);
 
-  // Background slides continue to run automatically
+  // Pause autoplay when tab is hidden
   useEffect(() => {
-    if (isPaused) return;
+    const onVisibilityChange = () => {
+      setTabHidden(document.hidden);
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () =>
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+  }, []);
+
+  // Auto-advance slides
+  useEffect(() => {
+    if (isPaused || tabHidden) return;
 
     slideTimerRef.current = setTimeout(() => {
-      setCurrentSlide((prev) => (prev + 1) % heroSlides.length);
+      handleNext();
     }, SLIDE_DURATION);
 
     return () => {
       if (slideTimerRef.current) clearTimeout(slideTimerRef.current);
     };
-  }, [currentSlide, isPaused]);
+  }, [currentSlide, isPaused, tabHidden, handleNext]);
 
   const slide = heroSlides[currentSlide];
 
@@ -127,51 +167,53 @@ const HeroSection = () => {
       className={`HeroSection ${imagesPreloaded ? "is-loaded" : "is-loading"}`}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
-      aria-label="Rhino's Agricultural Equipment Showcase"
+      aria-label="RHINO Tractor Attachments & Agricultural Equipment Showcase"
     >
-      {/* BACKGROUND SLIDES RUN AUTOMATICALLY WITH SMOOTH CROSS-FADE */}
+      {/* RIGHT-TO-LEFT SMOOTH HORIZONTAL TRACK */}
       <div className="HeroSection-slider">
-        {heroSlides.map((s, index) => {
-          const isActive = currentSlide === index;
-          return (
-            <div
-              key={index}
-              className={`HeroSection-slide ${isActive ? "active" : ""}`}
-              style={{
-                opacity: isActive ? 1 : 0,
-                pointerEvents: isActive ? "auto" : "none",
-              }}
-            >
-              <img
-                src={s.image}
-                alt={s.titleHighlight}
-                className="HeroSection-image"
-                loading={index === 0 ? "eager" : "lazy"}
-                fetchPriority={index === 0 ? "high" : "auto"}
-              />
-              {/* Overlay is strictly localized to the text zone on the left */}
-              <div className="HeroSection-overlay" />
-            </div>
-          );
-        })}
+        <div
+          className="HeroSection-track"
+          style={{
+            transform: `translate3d(-${currentSlide * 100}%, 0, 0)`,
+          }}
+        >
+          {heroSlides.map((s, index) => {
+            const isActive = currentSlide === index;
+            return (
+              <div
+                key={index}
+                className={`HeroSection-slide ${isActive ? "active" : ""}`}
+              >
+                <img
+                  src={s.image}
+                  alt={s.titleHighlight}
+                  className="HeroSection-image"
+                  loading={index === 0 ? "eager" : "lazy"}
+                  fetchPriority={index === 0 ? "high" : "auto"}
+                />
+                <div className="HeroSection-overlay" />
+              </div>
+            );
+          })}
+        </div>
       </div>
 
-      {/* AMBIENT LIGHT GLOW ACCENTS - ONLY BEHIND TEXT */}
+      {/* AMBIENT GLOW ACCENT */}
       <div className="HeroSection-glow-sphere left" />
 
       {/* MAIN CONTAINER */}
       <div className="HeroSection-container">
         <div className="HeroSection-grid">
-          {/* MAIN HEADLINE & ACTIONS */}
-          <div className="HeroSection-contentCol" key={currentSlide}>
-            {/* EYEBROW BADGE */}
+          <div
+            className={`HeroSection-contentCol HeroSection-anim-${direction}`}
+            key={currentSlide}
+          >
             <div className="HeroSection-eyebrow">
               <span className="HeroSection-eyebrow-pulse" />
               <Sparkles size={14} className="HeroSection-eyebrow-icon" />
               <span>{slide.badge}</span>
             </div>
 
-            {/* HEADLINE */}
             <h1 className="HeroSection-title">
               {slide.titlePrefix}{" "}
               <span className="HeroSection-title-gradient">
@@ -179,10 +221,8 @@ const HeroSection = () => {
               </span>
             </h1>
 
-            {/* DESCRIPTION */}
             <p className="HeroSection-description">{slide.description}</p>
 
-            {/* VALUE PROPOSITION BULLETS */}
             <div className="HeroSection-bullets">
               {slide.bullets.map((b, i) => (
                 <div className="HeroSection-bulletItem" key={i}>
@@ -192,7 +232,6 @@ const HeroSection = () => {
               ))}
             </div>
 
-            {/* CTA ACTION BUTTONS */}
             <div className="HeroSection-actions">
               <Link to={slide.primaryBtn.link} className="HeroSection-primaryBtn">
                 <span>{slide.primaryBtn.text}</span>
@@ -207,6 +246,55 @@ const HeroSection = () => {
                 <span>{slide.secondaryBtn.text}</span>
               </Link>
             </div>
+          </div>
+        </div>
+
+        {/* SLIDE CONTROLS & PROGRESS DOTS */}
+        <div className="HeroSection-controls">
+          <div className="HeroSection-dots" role="tablist" aria-label="Slides">
+            {heroSlides.map((s, idx) => (
+              <button
+                key={idx}
+                type="button"
+                role="tab"
+                aria-selected={currentSlide === idx}
+                aria-label={`Slide ${idx + 1}: ${s.titleHighlight}`}
+                className={`HeroSection-dot ${
+                  currentSlide === idx ? "is-active" : ""
+                }`}
+                onClick={() =>
+                  goToSlide(idx, idx > currentSlide ? "next" : "prev")
+                }
+              >
+                <span
+                  className="HeroSection-dot-fill"
+                  style={{
+                    animationDuration: `${SLIDE_DURATION}ms`,
+                    animationPlayState:
+                      isPaused || tabHidden ? "paused" : "running",
+                  }}
+                />
+              </button>
+            ))}
+          </div>
+
+          <div className="HeroSection-arrows">
+            <button
+              type="button"
+              onClick={handlePrev}
+              className="HeroSection-arrowBtn"
+              aria-label="Previous slide"
+            >
+              <ChevronLeft size={20} />
+            </button>
+            <button
+              type="button"
+              onClick={handleNext}
+              className="HeroSection-arrowBtn"
+              aria-label="Next slide"
+            >
+              <ChevronRight size={20} />
+            </button>
           </div>
         </div>
       </div>

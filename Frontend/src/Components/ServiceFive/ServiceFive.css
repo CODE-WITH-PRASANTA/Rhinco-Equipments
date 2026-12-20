@@ -28,7 +28,7 @@
   border: 1px solid #fff;
   border-radius: 25px;
   background: #fff;
-  box-shadow: 0 18px 55px rgba(29, 90, 19, .11);
+  box-shadow: 0 18px 55px rgba(29, 90, 19, 0.11);
 }
 
 /* =========================================
@@ -59,9 +59,9 @@
   gap: 12px;
   margin-bottom: 23px;
   color: #e8f7d4;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 800;
-  letter-spacing: 1.1px;
+  letter-spacing: 1px;
 }
 
 .ServiceFive__eyebrow span {
@@ -75,10 +75,10 @@
   flex-direction: column;
   margin: 0;
   color: #fff;
-  font-size: clamp(34px, 3.2vw, 54px);
+  font-size: clamp(32px, 3vw, 50px);
   font-weight: 850;
   line-height: 1.12;
-  letter-spacing: -1.7px;
+  letter-spacing: -1.6px;
 }
 
 .ServiceFive__title span {
@@ -86,10 +86,10 @@
 }
 
 .ServiceFive__subtitle {
-  max-width: 380px;
+  max-width: 390px;
   margin: 21px 0 0;
-  color: rgba(255, 255, 255, .92);
-  font-size: 16px;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 15.5px;
   line-height: 1.65;
 }
 
@@ -107,7 +107,7 @@
   height: 100%;
   object-fit: cover;
   object-position: center;
-  transition: transform .8s ease, filter .6s ease;
+  transition: transform 0.8s ease, filter 0.6s ease;
 }
 
 .ServiceFive__left:hover .ServiceFive__image {
@@ -173,7 +173,7 @@
   border: 1px solid #dce5dc;
   border-radius: 13px;
   background: #fff;
-  transition: .25s ease;
+  transition: 0.25s ease;
 }
 
 .ServiceFive__inputWrap:hover {
@@ -182,7 +182,7 @@
 
 .ServiceFive__inputWrap:focus-within {
   border-color: #13991b;
-  box-shadow: 0 0 0 4px rgba(25, 151, 26, .09);
+  box-shadow: 0 0 0 4px rgba(25, 151, 26, 0.09);
 }
 
 .ServiceFive__icon {
@@ -212,7 +212,7 @@
 }
 
 /* =========================================
-   CUSTOM SELECT (replaces native <select>)
+   CUSTOM SELECT
 ========================================= */
 
 .ServiceFive__select {
@@ -236,7 +236,7 @@
   font-size: 14px;
   text-align: left;
   cursor: pointer;
-  transition: .25s ease;
+  transition: 0.25s ease;
 }
 
 .ServiceFive__selectButton:hover {
@@ -246,7 +246,7 @@
 .ServiceFive__select.is-open .ServiceFive__selectButton,
 .ServiceFive__selectButton:focus-visible {
   border-color: #13991b;
-  box-shadow: 0 0 0 4px rgba(25, 151, 26, .09);
+  box-shadow: 0 0 0 4px rgba(25, 151, 26, 0.09);
   outline: none;
 }
 
@@ -268,14 +268,13 @@
   height: 16px;
   margin-left: 8px;
   color: #78867b;
-  transition: transform .25s ease;
+  transition: transform 0.25s ease;
 }
 
 .ServiceFive__select.is-open .ServiceFive__chevron {
   transform: rotate(180deg);
 }
 
-/* invisible input only used for "required" validation */
 .ServiceFive__selectProxy {
   position: absolute;
   left: 0;
@@ -303,8 +302,8 @@
   border: 1px solid #dce9d8;
   border-radius: 13px;
   background: #fff;
-  box-shadow: 0 14px 32px rgba(15, 70, 20, .16);
-  animation: ServiceFiveDropdown .18s ease both;
+  box-shadow: 0 14px 32px rgba(15, 70, 20, 0.16);
+  animation: ServiceFiveDropdown 0.18s ease both;
 }
 
 .ServiceFive__selectOption {
@@ -317,7 +316,7 @@
   color: #29332a;
   font-size: 14px;
   cursor: pointer;
-  transition: background .15s ease, color .15s ease;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
 .ServiceFive__selectOption:hover {
@@ -405,12 +404,12 @@
   border: 1px solid #dce5dc;
   border-radius: 13px;
   background: #fff;
-  transition: .25s ease;
+  transition: 0.25s ease;
 }
 
 .ServiceFive__textareaWrap:focus-within {
   border-color: #13991b;
-  box-shadow: 0 0 0 4px rgba(25, 151, 26, .09);
+  box-shadow: 0 0 0 4px rgba(25, 151, 26, 0.09);
 }
 
 .ServiceFive__textareaWrap .ServiceFive__icon {
@@ -452,54 +451,43 @@
   border-radius: 13px;
   color: #fff;
   background: linear-gradient(100deg, #087a09, #078f0b, #08a10c);
-  box-shadow: 0 6px 15px rgba(7, 133, 13, .17);
+  box-shadow: 0 6px 15px rgba(7, 133, 13, 0.17);
   font-family: inherit;
   font-size: 15px;
   font-weight: 750;
   cursor: pointer;
-  transition: .25s ease;
+  transition: 0.25s ease;
 }
 
 .ServiceFive__submit:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 22px rgba(7, 133, 13, .23);
+  box-shadow: 0 10px 22px rgba(7, 133, 13, 0.23);
 }
 
 /* =========================================
    SUCCESS POPUP OVERLAY
-   Rendered with a React Portal into <body>.
-   Size/position is set inline from
-   window.visualViewport (see JSX), so it always
-   matches the visible screen. The rules below
-   are the fallback.
 ========================================= */
 
 .ServiceFive__successOverlay {
   position: fixed;
   inset: 0;
   z-index: 2147483647;
-
   display: flex;
   align-items: center;
   justify-content: center;
-
   width: 100%;
   height: 100dvh;
   max-width: 100vw;
   margin: 0;
   padding: 16px;
-
   overflow-x: hidden;
   overflow-y: auto;
   box-sizing: border-box;
-
-  background: rgba(8, 28, 10, .68);
+  background: rgba(8, 28, 10, 0.68);
   backdrop-filter: blur(9px);
   -webkit-backdrop-filter: blur(9px);
-
   font-family: "Inter", "Segoe UI", sans-serif;
-
-  animation: ServiceFiveOverlayEnter .3s ease both;
+  animation: ServiceFiveOverlayEnter 0.3s ease both;
 }
 
 .ServiceFive__successOverlay *,
@@ -508,44 +496,29 @@
   box-sizing: border-box;
 }
 
-/* =========================================
-   SUCCESS MODAL
-========================================= */
-
 .ServiceFive__successModal {
   position: relative;
-
   display: flex;
   flex-direction: column;
   align-items: center;
-
   width: 100%;
   max-width: 520px;
   min-width: 0;
   max-height: 100%;
   flex-shrink: 1;
-
   margin: auto;
   padding: 43px 36px 28px;
-
   overflow-x: hidden;
   overflow-y: auto;
-
-  border: 1px solid rgba(255, 255, 255, .95);
+  border: 1px solid rgba(255, 255, 255, 0.95);
   border-radius: 25px;
-
   background: linear-gradient(145deg, #fff 0%, #fbfff9 65%, #effaeb 100%);
-
   box-shadow:
-    0 30px 90px rgba(0, 0, 0, .23),
-    0 8px 25px rgba(11, 114, 18, .12);
-
+    0 30px 90px rgba(0, 0, 0, 0.23),
+    0 8px 25px rgba(11, 114, 18, 0.12);
   text-align: center;
-
-  animation: ServiceFiveModalEnter .45s cubic-bezier(.2, .8, .2, 1) both;
+  animation: ServiceFiveModalEnter 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
-
-/* TOP GREEN LINE */
 
 .ServiceFive__successTopLine {
   position: absolute;
@@ -556,33 +529,25 @@
   background: linear-gradient(90deg, #087a09, #a8ec62, #078b11);
 }
 
-/* CLOSE BUTTON */
-
 .ServiceFive__successClose {
   position: absolute;
   top: 15px;
   right: 15px;
-
   display: flex;
   align-items: center;
   justify-content: center;
-
   width: 35px;
   height: 35px;
   min-width: 35px;
-
   padding: 0;
   border: 1px solid #e4ece2;
   border-radius: 50%;
-
   color: #627064;
   background: #f5f9f3;
-
   font-size: 25px;
   line-height: 1;
-
   cursor: pointer;
-  transition: .25s ease;
+  transition: 0.25s ease;
 }
 
 .ServiceFive__successClose:hover {
@@ -591,45 +556,31 @@
   transform: rotate(90deg);
 }
 
-/* =========================================
-   SUCCESS ICON
-========================================= */
-
 .ServiceFive__successIconOuter {
   display: flex;
   align-items: center;
   justify-content: center;
-
   width: 116px;
   height: 116px;
   flex-shrink: 0;
-
   margin: 0 auto 22px;
-
   border-radius: 50%;
-
   background: radial-gradient(circle, #e4f8dc, #f3fbea 65%, #fff);
-
-  animation: ServiceFiveIconOuter .6s ease both;
+  animation: ServiceFiveIconOuter 0.6s ease both;
 }
 
 .ServiceFive__successIconRing {
   display: flex;
   align-items: center;
   justify-content: center;
-
   width: 83px;
   height: 83px;
-
   border: 2px solid #b5e8a8;
   border-radius: 50%;
-
   color: #fff;
   background: linear-gradient(145deg, #16b637, #078319);
-
-  box-shadow: 0 8px 22px rgba(8, 145, 32, .24);
-
-  animation: ServiceFiveIconPop .55s ease .15s both;
+  box-shadow: 0 8px 22px rgba(8, 145, 32, 0.24);
+  animation: ServiceFiveIconPop 0.55s ease 0.15s both;
 }
 
 .ServiceFive__successIconRing svg {
@@ -641,12 +592,8 @@
 .ServiceFive__checkPath {
   stroke-dasharray: 70;
   stroke-dashoffset: 70;
-  animation: ServiceFiveDrawCheck .55s ease .55s forwards;
+  animation: ServiceFiveDrawCheck 0.55s ease 0.55s forwards;
 }
-
-/* =========================================
-   SUCCESS TEXT
-========================================= */
 
 .ServiceFive__successContent {
   width: 100%;
@@ -659,9 +606,7 @@
   justify-content: center;
   flex-wrap: wrap;
   gap: 8px;
-
   margin-bottom: 14px;
-
   color: #108a23;
   font-size: 10px;
   font-weight: 850;
@@ -676,14 +621,11 @@
 
 .ServiceFive__successContent h2 {
   margin: 0;
-
   color: #142d16;
-
   font-size: clamp(23px, 5vw, 32px);
   font-weight: 850;
   line-height: 1.25;
-  letter-spacing: -.8px;
-
+  letter-spacing: -0.8px;
   overflow-wrap: anywhere;
 }
 
@@ -694,34 +636,23 @@
 .ServiceFive__successContent p {
   max-width: 395px;
   margin: 13px auto 0;
-
   color: #69766a;
   font-size: 14px;
   line-height: 1.75;
-
   overflow-wrap: anywhere;
 }
-
-/* =========================================
-   CONFIRMATION BOX
-========================================= */
 
 .ServiceFive__confirmationBox {
   display: flex;
   align-items: center;
   gap: 14px;
-
   width: 100%;
   min-width: 0;
-
   margin-top: 26px;
   padding: 16px;
-
   border: 1px solid #d9ebd4;
   border-radius: 15px;
-
   background: linear-gradient(120deg, #f1faed, #fafff8);
-
   text-align: left;
 }
 
@@ -729,13 +660,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-
   flex-shrink: 0;
   width: 43px;
   height: 43px;
-
   border-radius: 12px;
-
   color: #0a921b;
   background: #e0f4d8;
 }
@@ -764,28 +692,19 @@
   overflow-wrap: anywhere;
 }
 
-/* =========================================
-   STATUS BADGE
-========================================= */
-
 .ServiceFive__successBadge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
   gap: 8px;
-
   max-width: 100%;
-
   margin: 21px 0 19px;
   padding: 8px 14px;
-
   border: 1px solid #c9eaca;
   border-radius: 50px;
-
   color: #128321;
   background: #edfaed;
-
   font-size: 11px;
   font-weight: 750;
   text-align: center;
@@ -795,69 +714,52 @@
   width: 8px;
   height: 8px;
   flex-shrink: 0;
-
   border-radius: 50%;
   background: #14af31;
-
-  box-shadow: 0 0 0 4px rgba(20, 175, 49, .12);
+  box-shadow: 0 0 0 4px rgba(20, 175, 49, 0.12);
 }
-
-/* =========================================
-   CONTINUE BUTTON
-========================================= */
 
 .ServiceFive__continueButton {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 12px;
-
   width: 100%;
   min-height: 49px;
-
   padding: 12px 20px;
-
   border: none;
   border-radius: 13px;
-
   color: #fff;
   background: linear-gradient(100deg, #08780b, #0b9d1b);
-
-  box-shadow: 0 7px 17px rgba(7, 130, 18, .18);
-
+  box-shadow: 0 7px 17px rgba(7, 130, 18, 0.18);
   font-family: inherit;
   font-size: 14px;
   font-weight: 800;
-
   cursor: pointer;
-  transition: .25s ease;
+  transition: 0.25s ease;
 }
 
 .ServiceFive__continueButton:hover {
   transform: translateY(-2px);
-  box-shadow: 0 11px 23px rgba(7, 130, 18, .26);
+  box-shadow: 0 11px 23px rgba(7, 130, 18, 0.26);
 }
 
 .ServiceFive__continueButton span {
   font-size: 19px;
-  transition: transform .25s ease;
+  transition: transform 0.25s ease;
 }
 
 .ServiceFive__continueButton:hover span {
   transform: translateX(5px);
 }
 
-/* FOOTER */
-
 .ServiceFive__successFooter {
   width: 100%;
   margin-top: 22px;
-
   color: #9aab99;
   font-size: 9px;
   font-weight: 800;
   letter-spacing: 1.5px;
-
   overflow-wrap: anywhere;
 }
 
@@ -873,7 +775,7 @@
 @keyframes ServiceFiveModalEnter {
   from {
     opacity: 0;
-    transform: translateY(25px) scale(.96);
+    transform: translateY(25px) scale(0.96);
   }
   to {
     opacity: 1;
@@ -882,12 +784,12 @@
 }
 
 @keyframes ServiceFiveIconOuter {
-  from { opacity: 0; transform: scale(.7); }
+  from { opacity: 0; transform: scale(0.7); }
   to { opacity: 1; transform: scale(1); }
 }
 
 @keyframes ServiceFiveIconPop {
-  from { transform: scale(.5); }
+  from { transform: scale(0.5); }
   to { transform: scale(1); }
 }
 
@@ -901,7 +803,7 @@
 }
 
 /* =========================================
-   LAPTOP
+   RESPONSIVE
 ========================================= */
 
 @media (max-width: 1200px) {
@@ -941,10 +843,6 @@
     gap: 12px 17px;
   }
 }
-
-/* =========================================
-   TABLET
-========================================= */
 
 @media (max-width: 900px) {
   .ServiceFive {
@@ -1008,10 +906,6 @@
     font-size: 12px;
   }
 }
-
-/* =========================================
-   MOBILE
-========================================= */
 
 @media (max-width: 650px) {
   .ServiceFive {
@@ -1110,8 +1004,6 @@
     font-size: 14px;
   }
 
-  /* MOBILE SUCCESS OVERLAY */
-
   .ServiceFive__successOverlay {
     padding: 12px;
   }
@@ -1158,10 +1050,6 @@
     font-size: 10px;
   }
 }
-
-/* =========================================
-   SMALL MOBILE - 320px to 380px
-========================================= */
 
 @media (max-width: 380px) {
   .ServiceFive {
@@ -1253,10 +1141,6 @@
   }
 }
 
-/* =========================================
-   SHORT MOBILE SCREENS
-========================================= */
-
 @media (max-height: 650px) and (max-width: 650px) {
   .ServiceFive__successOverlay {
     align-items: flex-start;
@@ -1297,10 +1181,6 @@
   }
 }
 
-/* =========================================
-   ACCESSIBILITY
-========================================= */
-
 @media (prefers-reduced-motion: reduce) {
   .ServiceFive *,
   .ServiceFive *::before,
@@ -1309,8 +1189,8 @@
   .ServiceFive__successOverlay *,
   .ServiceFive__successOverlay *::before,
   .ServiceFive__successOverlay *::after {
-    animation-duration: .01ms !important;
+    animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: .01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }

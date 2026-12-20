@@ -20,7 +20,7 @@ import footerBg from "../../assets/footer-bg.png";
 const Footer = () => {
   const quickLinks = [
     { name: "Home", path: "/" },
-    { name: "About Us", path: "/about" },
+    { name: "About Us", path: "/contact" },
     { name: "Products", path: "/products" },
     { name: "Machinery", path: "/machinery" },
     { name: "Our Team", path: "/team" },
