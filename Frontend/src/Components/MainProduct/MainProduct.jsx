@@ -1,12 +1,10 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ShoppingCart,
   Heart,
   Star,
   Search,
-  RotateCcw,
-  Sparkles,
   SlidersHorizontal,
   ChevronDown,
   ChevronUp,
@@ -20,15 +18,27 @@ import {
 } from "lucide-react";
 import "./MainProduct.css";
 import { useCart, useWishlist } from "../../context/CartWishlistContext";
-import { resolveImageUrl, toProductSlug, calculateProductTaxPricing, stripHtmlToText } from "../../utils/helpers";
-
-const API_URL = import.meta.env.VITE_API_URL;
+import {
+  resolveImageUrl,
+  toProductSlug,
+  calculateProductTaxPricing,
+  stripHtmlToText,
+} from "../../utils/helpers";
 import { cachedFetchJson } from "../../utils/apiCache";
 
+const API_URL = import.meta.env.VITE_API_URL;
 const PRODUCTS_API = `${API_URL}/products`;
 const PRODUCTS_LIST_API = `${PRODUCTS_API}?summary=true`;
 const HELPLINE_PHONE = "+91 98765 43210";
 const HELPLINE_TEL = "+919876543210";
+
+const SORT_OPTIONS = [
+  { value: "relevance", label: "Relevance" },
+  { value: "priceAsc", label: "Price: Low to High" },
+  { value: "priceDesc", label: "Price: High to Low" },
+  { value: "discount", label: "Biggest Discount" },
+  { value: "rating", label: "Customer Rating" },
+];
 
 const getProductId = (product) => product?._id || product?.id;
 
@@ -37,10 +47,12 @@ const formatPrice = (price) =>
 
 const MainProduct = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const dropdownRef = useRef(null);
+
   const [allProducts, setAllProducts] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Search & Filter States
   const [activeCategory, setActiveCategory] = useState("All Products");
   const [search, setSearch] = useState("");
   const [selectedBrands, setSelectedBrands] = useState([]);
@@ -49,11 +61,12 @@ const MainProduct = () => {
   const [inStockOnly, setInStockOnly] = useState(false);
   const [minRating, setMinRating] = useState(0);
   const [sortBy, setSortBy] = useState("relevance");
+  const [sortOpen, setSortOpen] = useState(false);
 
-  // Mobile Filter Drawer State
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const [brandSearch, setBrandSearch] = useState("");
+  const [addedItemNotice, setAddedItemNotice] = useState("");
 
-  // Collapsible Sections State (Flipkart style)
   const [collapsedSections, setCollapsedSections] = useState({
     categories: false,
     brand: false,
@@ -63,16 +76,12 @@ const MainProduct = () => {
     rating: false,
   });
 
+  const { addToCart, updateCartQuantity, getCartItemQuantity } = useCart();
+  const { toggleWishlist, isInWishlist } = useWishlist();
+
   const toggleSection = (key) => {
     setCollapsedSections((prev) => ({ ...prev, [key]: !prev[key] }));
   };
-
-  const [brandSearch, setBrandSearch] = useState("");
-  const { addToCart, updateCartQuantity, getCartItemQuantity } = useCart();
-  const { toggleWishlist, isInWishlist } = useWishlist();
-  const [addedItemNotice, setAddedItemNotice] = useState("");
-
-  const [searchParams] = useSearchParams();
 
   useEffect(() => {
     const cat = searchParams.get("category");
@@ -81,7 +90,26 @@ const MainProduct = () => {
     if (q) setSearch(q);
   }, [searchParams]);
 
-  // Fetch real products from backend database with client caching & background revalidation
+  useEffect(() => {
+    const handleOutsideClick = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setSortOpen(false);
+      }
+    };
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setSortOpen(false);
+        setMobileFilterOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
+
   useEffect(() => {
     let isMounted = true;
     const fetchProducts = async () => {
@@ -94,8 +122,8 @@ const MainProduct = () => {
             }
           },
         });
-        if (data?.success && Array.isArray(data.data)) {
-          if (isMounted) setAllProducts(data.data);
+        if (isMounted && data?.success && Array.isArray(data.data)) {
+          setAllProducts(data.data);
         }
       } catch (err) {
         console.error("Failed to fetch products:", err);
@@ -110,7 +138,6 @@ const MainProduct = () => {
     };
   }, []);
 
-  // Compute categories and brands with counts dynamically
   const { categoryList, brandList } = useMemo(() => {
     const catMap = {};
     const brandMap = {};
@@ -119,25 +146,20 @@ const MainProduct = () => {
       const cat = (p.category || "General").trim();
       catMap[cat] = (catMap[cat] || 0) + 1;
 
-      const b = (p.brand || "Rhinco").trim();
-      brandMap[b] = (brandMap[b] || 0) + 1;
+      const brand = (p.brand || "Rhinco").trim();
+      brandMap[brand] = (brandMap[brand] || 0) + 1;
     });
 
-    const sortedCats = Object.keys(catMap)
-      .sort((a, b) => a.localeCompare(b))
-      .map((c) => ({ name: c, count: catMap[c] }));
-
-    const sortedBrands = Object.keys(brandMap)
-      .sort((a, b) => a.localeCompare(b))
-      .map((b) => ({ name: b, count: brandMap[b] }));
-
     return {
-      categoryList: sortedCats,
-      brandList: sortedBrands,
+      categoryList: Object.keys(catMap)
+        .sort((a, b) => a.localeCompare(b))
+        .map((name) => ({ name, count: catMap[name] })),
+      brandList: Object.keys(brandMap)
+        .sort((a, b) => a.localeCompare(b))
+        .map((name) => ({ name, count: brandMap[name] })),
     };
   }, [allProducts]);
 
-  // Toggle brand selection
   const handleToggleBrand = (brandName) => {
     setSelectedBrands((prev) =>
       prev.includes(brandName)
@@ -146,7 +168,6 @@ const MainProduct = () => {
     );
   };
 
-  // Reset all filters
   const handleResetFilters = () => {
     setActiveCategory("All Products");
     setSearch("");
@@ -167,26 +188,25 @@ const MainProduct = () => {
     inStockOnly ||
     minRating > 0;
 
-  // Filter & Sort Products
   const filteredProducts = useMemo(() => {
-    let list = allProducts.filter((product) => {
+    const list = allProducts.filter((product) => {
       const name = (product.name || product.title || "").toLowerCase();
       const desc = stripHtmlToText(product.description || "").toLowerCase();
       const cat = (product.category || "").toLowerCase();
       const brand = (product.brand || "").toLowerCase();
 
-      // Search keyword filter
       if (search.trim()) {
         const q = search.toLowerCase().trim();
-        const matches =
-          name.includes(q) ||
-          desc.includes(q) ||
-          cat.includes(q) ||
-          brand.includes(q);
-        if (!matches) return false;
+        if (
+          !name.includes(q) &&
+          !desc.includes(q) &&
+          !cat.includes(q) &&
+          !brand.includes(q)
+        ) {
+          return false;
+        }
       }
 
-      // Category filter
       if (
         activeCategory !== "All Products" &&
         cat !== activeCategory.toLowerCase()
@@ -194,28 +214,25 @@ const MainProduct = () => {
         return false;
       }
 
-      // Brand filter
       if (selectedBrands.length > 0) {
         const itemBrand = (product.brand || "Rhinco").trim();
         if (!selectedBrands.includes(itemBrand)) return false;
       }
 
-      // Price range filter (aligned with displayed GST + IGST inclusive price)
       const taxInfo = calculateProductTaxPricing(product);
       const price = taxInfo.finalPriceWithTax;
       if (priceRange === "under500" && price >= 500) return false;
-      if (priceRange === "500to2000" && (price < 500 || price > 2000))
-        return false;
-      if (priceRange === "2000to5000" && (price < 2000 || price > 5000))
-        return false;
+      if (priceRange === "500to2000" && (price < 500 || price > 2000)) return false;
+      if (priceRange === "2000to5000" && (price < 2000 || price > 5000)) return false;
       if (priceRange === "above5000" && price <= 5000) return false;
 
-      // Discount filter
       const reg = Number(product.regularPrice || product.mrp || taxInfo.basePrice);
-      const disc = reg > taxInfo.basePrice ? Math.round(((reg - taxInfo.basePrice) / reg) * 100) : 0;
+      const disc =
+        reg > taxInfo.basePrice
+          ? Math.round(((reg - taxInfo.basePrice) / reg) * 100)
+          : 0;
       if (minDiscount > 0 && disc < minDiscount) return false;
 
-      // Stock availability filter
       if (inStockOnly) {
         const inStock =
           product.stockStatus === "In Stock" ||
@@ -224,16 +241,13 @@ const MainProduct = () => {
         if (!inStock) return false;
       }
 
-      // Rating filter
-      if (minRating > 0) {
-        const r = Number(product.rating || 0);
-        if (r < minRating) return false;
+      if (minRating > 0 && Number(product.rating || 0) < minRating) {
+        return false;
       }
 
       return true;
     });
 
-    // Sorting
     if (sortBy === "priceAsc") {
       list.sort(
         (a, b) =>
@@ -273,25 +287,24 @@ const MainProduct = () => {
     sortBy,
   ]);
 
-  // Add to cart handler
+  const activeSortLabel =
+    SORT_OPTIONS.find((opt) => opt.value === sortBy)?.label || "Relevance";
+
   const handleAddToCart = (product, e) => {
     e.preventDefault();
     e.stopPropagation();
     addToCart(product, 1);
-
     const title = product.name || product.title || "Item";
     setAddedItemNotice(`Added "${title}" to your cart`);
     setTimeout(() => setAddedItemNotice(""), 3000);
   };
 
-  // Quantity increment/decrement handler
   const handleUpdateQuantity = (productId, delta, e) => {
     e.preventDefault();
     e.stopPropagation();
     updateCartQuantity(productId, delta);
   };
 
-  // Toggle wishlist handler
   const handleToggleWishlist = (product, e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -300,16 +313,14 @@ const MainProduct = () => {
 
   return (
     <div className="FkProducts-wrapper">
-      {/* Toast Notice */}
       {addedItemNotice && (
-        <div className="FkProducts-toast">
+        <div className="FkProducts-toast" role="status" aria-live="polite">
           <Check size={16} />
           <span>{addedItemNotice}</span>
         </div>
       )}
 
       <div className="FkProducts-container FkProducts-layout">
-        {/* MOBILE CONTROLS BAR */}
         <div className="FkProducts-mobileControls">
           <button
             type="button"
@@ -324,7 +335,6 @@ const MainProduct = () => {
           </div>
         </div>
 
-        {/* Backdrop for mobile drawer */}
         {mobileFilterOpen && (
           <div
             className="FkProducts-sidebarOverlay"
@@ -333,29 +343,28 @@ const MainProduct = () => {
           />
         )}
 
-        {/* ================= LEFT SIDEBAR (FLIPKART / FACEBOOK STYLE) ================= */}
         <aside
           className={`FkProducts-sidebar ${
             mobileFilterOpen ? "FkProducts-sidebar--mobileOpen" : ""
           }`}
+          aria-label="Product filters"
         >
           <div className="FkProducts-sidebarCard">
-            {/* Header */}
             <div className="FkProducts-filterHeader">
               <div className="FkProducts-filterTitleRow">
                 <SlidersHorizontal size={18} className="FkProducts-filterIcon" />
                 <span className="FkProducts-filterHeading">Filters</span>
               </div>
-              {hasActiveFilters && (
-                <button
-                  type="button"
-                  className="FkProducts-clearBtn"
-                  onClick={handleResetFilters}
-                >
-                  CLEAR ALL
-                </button>
-              )}
-              {mobileFilterOpen && (
+              <div className="FkProducts-headerActions">
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    className="FkProducts-clearBtn"
+                    onClick={handleResetFilters}
+                  >
+                    CLEAR ALL
+                  </button>
+                )}
                 <button
                   type="button"
                   className="FkProducts-closeDrawerBtn"
@@ -364,10 +373,9 @@ const MainProduct = () => {
                 >
                   <X size={20} />
                 </button>
-              )}
+              </div>
             </div>
 
-            {/* Active Chips */}
             {hasActiveFilters && (
               <div className="FkProducts-activeChips">
                 {activeCategory !== "All Products" && (
@@ -398,10 +406,7 @@ const MainProduct = () => {
                       : priceRange === "2000to5000"
                       ? "₹2,000 - ₹5,000"
                       : "Above ₹5,000"}
-                    <button
-                      type="button"
-                      onClick={() => setPriceRange("all")}
-                    >
+                    <button type="button" onClick={() => setPriceRange("all")}>
                       ×
                     </button>
                   </span>
@@ -409,10 +414,7 @@ const MainProduct = () => {
                 {minDiscount > 0 && (
                   <span className="FkProducts-chip">
                     {minDiscount}%+ Off
-                    <button
-                      type="button"
-                      onClick={() => setMinDiscount(0)}
-                    >
+                    <button type="button" onClick={() => setMinDiscount(0)}>
                       ×
                     </button>
                   </span>
@@ -420,10 +422,7 @@ const MainProduct = () => {
                 {inStockOnly && (
                   <span className="FkProducts-chip">
                     In Stock
-                    <button
-                      type="button"
-                      onClick={() => setInStockOnly(false)}
-                    >
+                    <button type="button" onClick={() => setInStockOnly(false)}>
                       ×
                     </button>
                   </span>
@@ -439,11 +438,12 @@ const MainProduct = () => {
               </div>
             )}
 
-            {/* SECTION 1: CATEGORIES (FLIPKART STYLE) */}
             <div className="FkProducts-section">
-              <div
+              <button
+                type="button"
                 className="FkProducts-sectionHeader"
                 onClick={() => toggleSection("categories")}
+                aria-expanded={!collapsedSections.categories}
               >
                 <span>CATEGORIES</span>
                 {collapsedSections.categories ? (
@@ -451,7 +451,7 @@ const MainProduct = () => {
                 ) : (
                   <ChevronUp size={16} />
                 )}
-              </div>
+              </button>
               {!collapsedSections.categories && (
                 <div className="FkProducts-catList">
                   <button
@@ -459,12 +459,13 @@ const MainProduct = () => {
                     className={`FkProducts-catItem ${
                       activeCategory === "All Products" ? "active" : ""
                     }`}
-                    onClick={() => setActiveCategory("All Products")}
+                    onClick={() => {
+                      setActiveCategory("All Products");
+                      setMobileFilterOpen(false);
+                    }}
                   >
-                    <span className="FkProducts-catName">All Products</span>
-                    <span className="FkProducts-catCount">
-                      {allProducts.length}
-                    </span>
+                    <span>All Products</span>
+                    <span className="FkProducts-catCount">{allProducts.length}</span>
                   </button>
                   {categoryList.map((cat) => (
                     <button
@@ -473,9 +474,12 @@ const MainProduct = () => {
                       className={`FkProducts-catItem ${
                         activeCategory === cat.name ? "active" : ""
                       }`}
-                      onClick={() => setActiveCategory(cat.name)}
+                      onClick={() => {
+                        setActiveCategory(cat.name);
+                        setMobileFilterOpen(false);
+                      }}
                     >
-                      <span className="FkProducts-catName">{cat.name}</span>
+                      <span>{cat.name}</span>
                       <span className="FkProducts-catCount">{cat.count}</span>
                     </button>
                   ))}
@@ -483,11 +487,12 @@ const MainProduct = () => {
               )}
             </div>
 
-            {/* SECTION 2: BRAND */}
             <div className="FkProducts-section">
-              <div
+              <button
+                type="button"
                 className="FkProducts-sectionHeader"
                 onClick={() => toggleSection("brand")}
+                aria-expanded={!collapsedSections.brand}
               >
                 <span>BRAND</span>
                 {collapsedSections.brand ? (
@@ -495,7 +500,7 @@ const MainProduct = () => {
                 ) : (
                   <ChevronUp size={16} />
                 )}
-              </div>
+              </button>
               {!collapsedSections.brand && (
                 <div className="FkProducts-sectionBody">
                   {brandList.length > 5 && (
@@ -517,12 +522,7 @@ const MainProduct = () => {
                       .map((b) => {
                         const isChecked = selectedBrands.includes(b.name);
                         return (
-                          <label
-                            key={b.name}
-                            className={`FkProducts-checkboxRow ${
-                              isChecked ? "checked" : ""
-                            }`}
-                          >
+                          <label key={b.name} className="FkProducts-checkboxRow">
                             <input
                               type="checkbox"
                               checked={isChecked}
@@ -532,9 +532,7 @@ const MainProduct = () => {
                               {isChecked && <Check size={12} />}
                             </span>
                             <span className="FkProducts-labelTxt">{b.name}</span>
-                            <span className="FkProducts-labelCount">
-                              ({b.count})
-                            </span>
+                            <span className="FkProducts-labelCount">({b.count})</span>
                           </label>
                         );
                       })}
@@ -543,11 +541,12 @@ const MainProduct = () => {
               )}
             </div>
 
-            {/* SECTION 3: PRICE RANGE */}
             <div className="FkProducts-section">
-              <div
+              <button
+                type="button"
                 className="FkProducts-sectionHeader"
                 onClick={() => toggleSection("price")}
+                aria-expanded={!collapsedSections.price}
               >
                 <span>PRICE</span>
                 {collapsedSections.price ? (
@@ -555,7 +554,7 @@ const MainProduct = () => {
                 ) : (
                   <ChevronUp size={16} />
                 )}
-              </div>
+              </button>
               {!collapsedSections.price && (
                 <div className="FkProducts-sectionBody">
                   <div className="FkProducts-checkboxList">
@@ -582,11 +581,12 @@ const MainProduct = () => {
               )}
             </div>
 
-            {/* SECTION 4: DISCOUNT */}
             <div className="FkProducts-section">
-              <div
+              <button
+                type="button"
                 className="FkProducts-sectionHeader"
                 onClick={() => toggleSection("discount")}
+                aria-expanded={!collapsedSections.discount}
               >
                 <span>DISCOUNT</span>
                 {collapsedSections.discount ? (
@@ -594,7 +594,7 @@ const MainProduct = () => {
                 ) : (
                   <ChevronUp size={16} />
                 )}
-              </div>
+              </button>
               {!collapsedSections.discount && (
                 <div className="FkProducts-sectionBody">
                   <div className="FkProducts-checkboxList">
@@ -609,9 +609,7 @@ const MainProduct = () => {
                           }
                         />
                         <span className="FkProducts-customRadio" />
-                        <span className="FkProducts-labelTxt">
-                          {d}% or more
-                        </span>
+                        <span className="FkProducts-labelTxt">{d}% or more</span>
                       </label>
                     ))}
                   </div>
@@ -619,11 +617,12 @@ const MainProduct = () => {
               )}
             </div>
 
-            {/* SECTION 5: AVAILABILITY */}
             <div className="FkProducts-section">
-              <div
+              <button
+                type="button"
                 className="FkProducts-sectionHeader"
                 onClick={() => toggleSection("availability")}
+                aria-expanded={!collapsedSections.availability}
               >
                 <span>AVAILABILITY</span>
                 {collapsedSections.availability ? (
@@ -631,7 +630,7 @@ const MainProduct = () => {
                 ) : (
                   <ChevronUp size={16} />
                 )}
-              </div>
+              </button>
               {!collapsedSections.availability && (
                 <div className="FkProducts-sectionBody">
                   <label className="FkProducts-checkboxRow">
@@ -643,19 +642,18 @@ const MainProduct = () => {
                     <span className="FkProducts-customCheck">
                       {inStockOnly && <Check size={12} />}
                     </span>
-                    <span className="FkProducts-labelTxt">
-                      In Stock Only
-                    </span>
+                    <span className="FkProducts-labelTxt">In Stock Only</span>
                   </label>
                 </div>
               )}
             </div>
 
-            {/* SECTION 6: CUSTOMER RATINGS */}
             <div className="FkProducts-section">
-              <div
+              <button
+                type="button"
                 className="FkProducts-sectionHeader"
                 onClick={() => toggleSection("rating")}
+                aria-expanded={!collapsedSections.rating}
               >
                 <span>CUSTOMER RATINGS</span>
                 {collapsedSections.rating ? (
@@ -663,7 +661,7 @@ const MainProduct = () => {
                 ) : (
                   <ChevronUp size={16} />
                 )}
-              </div>
+              </button>
               {!collapsedSections.rating && (
                 <div className="FkProducts-sectionBody">
                   <div className="FkProducts-checkboxList">
@@ -678,9 +676,7 @@ const MainProduct = () => {
                           }
                         />
                         <span className="FkProducts-customRadio" />
-                        <span className="FkProducts-starRow">
-                          <span>{star}★ & above</span>
-                        </span>
+                        <span className="FkProducts-starRow">{star}★ & above</span>
                       </label>
                     ))}
                   </div>
@@ -688,19 +684,15 @@ const MainProduct = () => {
               )}
             </div>
 
-            {/* SIDEBAR HELPLINE CARD */}
             <div className="FkProducts-sidebarHelpline">
               <div className="FkProducts-helplineIcon">
-                <Phone size={18} />
+                <Phone size={17} />
               </div>
               <div className="FkProducts-helplineBody">
                 <span className="FkProducts-helplineLabel">
                   Order & Support Helpline
                 </span>
-                <a
-                  href={`tel:${HELPLINE_TEL}`}
-                  className="FkProducts-helplineNumber"
-                >
+                <a href={`tel:${HELPLINE_TEL}`} className="FkProducts-helplineNumber">
                   {HELPLINE_PHONE}
                 </a>
                 <span className="FkProducts-helplineSub">
@@ -711,9 +703,7 @@ const MainProduct = () => {
           </div>
         </aside>
 
-        {/* ================= RIGHT MAIN AREA ================= */}
         <main className="FkProducts-main">
-          {/* Top Utility Bar (Search, Result Count, Sort By) */}
           <div className="FkProducts-utilityBar">
             <div className="FkProducts-searchWrap">
               <Search size={16} className="FkProducts-searchIcon" />
@@ -729,6 +719,7 @@ const MainProduct = () => {
                   type="button"
                   className="FkProducts-searchClear"
                   onClick={() => setSearch("")}
+                  aria-label="Clear search"
                 >
                   <X size={14} />
                 </button>
@@ -742,22 +733,48 @@ const MainProduct = () => {
 
               <div className="FkProducts-sortWrap">
                 <span className="FkProducts-sortLabel">Sort By:</span>
-                <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
-                  className="FkProducts-sortSelect"
-                >
-                  <option value="relevance">Relevance</option>
-                  <option value="priceAsc">Price -- Low to High</option>
-                  <option value="priceDesc">Price -- High to Low</option>
-                  <option value="discount">Biggest Discount</option>
-                  <option value="rating">Customer Rating</option>
-                </select>
+                <div className="FkProducts-dropdown" ref={dropdownRef}>
+                  <button
+                    type="button"
+                    className="FkProducts-dropdownTrigger"
+                    aria-expanded={sortOpen}
+                    aria-haspopup="listbox"
+                    onClick={() => setSortOpen((prev) => !prev)}
+                  >
+                    <span>{activeSortLabel}</span>
+                    <ChevronDown size={16} />
+                  </button>
+
+                  {sortOpen && (
+                    <div className="FkProducts-dropdownMenu" role="listbox">
+                      {SORT_OPTIONS.map((option) => {
+                        const selected = sortBy === option.value;
+                        return (
+                          <button
+                            key={option.value}
+                            type="button"
+                            role="option"
+                            aria-selected={selected}
+                            className={`FkProducts-dropdownOption ${
+                              selected ? "is-selected" : ""
+                            }`}
+                            onClick={() => {
+                              setSortBy(option.value);
+                              setSortOpen(false);
+                            }}
+                          >
+                            <span>{option.label}</span>
+                            {selected && <Check size={14} />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Products Grid Area */}
           {loading ? (
             <div className="FkProducts-grid" aria-busy="true" aria-label="Loading products">
               {Array.from({ length: 8 }).map((_, idx) => (
@@ -806,7 +823,9 @@ const MainProduct = () => {
                 const regularPrice = taxPricing.mrpWithTax;
                 const discount =
                   taxPricing.mrp > basePrice && taxPricing.mrp > 0
-                    ? Math.round(((taxPricing.mrp - basePrice) / taxPricing.mrp) * 100)
+                    ? Math.round(
+                        ((taxPricing.mrp - basePrice) / taxPricing.mrp) * 100
+                      )
                     : Number(product.discount || 0);
 
                 const primaryImg =
@@ -818,16 +837,22 @@ const MainProduct = () => {
                 const inWish = isInWishlist(id);
                 const cartQty = getCartItemQuantity(id);
 
+                const realRating = Number(product.rating || 0);
+                const realReviews = Number(product.reviews || 0);
+                const hasReviews = realReviews > 0 && realRating > 0;
+
                 return (
                   <article
                     key={id}
                     className="FkProducts-card"
                     onClick={() => navigate(`/product/${slug}`)}
-                    style={{ cursor: "pointer" }}
                   >
-                    {/* Media */}
                     <div className="FkProducts-cardMedia">
-                      <Link to={`/product/${slug}`} className="FkProducts-imgLink">
+                      <Link
+                        to={`/product/${slug}`}
+                        className="FkProducts-imgLink"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         {primaryImg ? (
                           <img
                             src={resolveImageUrl(primaryImg)}
@@ -857,6 +882,7 @@ const MainProduct = () => {
                         className={`FkProducts-wishlistBtn ${inWish ? "active" : ""}`}
                         onClick={(e) => handleToggleWishlist(product, e)}
                         title={inWish ? "Remove from wishlist" : "Add to wishlist"}
+                        aria-label={inWish ? "Remove from wishlist" : "Add to wishlist"}
                       >
                         <Heart
                           size={16}
@@ -866,7 +892,6 @@ const MainProduct = () => {
                       </button>
                     </div>
 
-                    {/* Body */}
                     <div className="FkProducts-cardBody">
                       <div className="FkProducts-metaRow">
                         <span className="FkProducts-brandPill">{brand}</span>
@@ -874,47 +899,42 @@ const MainProduct = () => {
                       </div>
 
                       <h3 className="FkProducts-cardTitle">
-                        <Link to={`/product/${slug}`} title={title}>
+                        <Link
+                          to={`/product/${slug}`}
+                          title={title}
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           {title}
                         </Link>
                       </h3>
 
-                      {/* Ratings */}
-                      {(() => {
-                        const realRating = Number(product.rating || 0);
-                        const realReviews = Number(product.reviews || 0);
-                        const hasReviews = realReviews > 0 && realRating > 0;
-                        return (
-                          <div className="FkProducts-ratingRow">
-                            <div className="FkProducts-stars">
-                              {[1, 2, 3, 4, 5].map((s) => (
-                                <Star
-                                  key={s}
-                                  size={12}
-                                  fill={
-                                    hasReviews && s <= Math.round(realRating)
-                                      ? "#f59e0b"
-                                      : "#e2e8f0"
-                                  }
-                                  color={
-                                    hasReviews && s <= Math.round(realRating)
-                                      ? "#f59e0b"
-                                      : "#cbd5e1"
-                                  }
-                                />
-                              ))}
-                            </div>
-                            <span className="FkProducts-ratingNum">
-                              {hasReviews ? realRating.toFixed(1) : "0.0"}
-                            </span>
-                            <span className="FkProducts-reviewCount">
-                              ({realReviews})
-                            </span>
-                          </div>
-                        );
-                      })()}
+                      <div className="FkProducts-ratingRow">
+                        <div className="FkProducts-stars">
+                          {[1, 2, 3, 4, 5].map((s) => (
+                            <Star
+                              key={s}
+                              size={12}
+                              fill={
+                                hasReviews && s <= Math.round(realRating)
+                                  ? "#d49a2a"
+                                  : "#e2e8f0"
+                              }
+                              color={
+                                hasReviews && s <= Math.round(realRating)
+                                  ? "#d49a2a"
+                                  : "#cbd5e1"
+                              }
+                            />
+                          ))}
+                        </div>
+                        <span className="FkProducts-ratingNum">
+                          {hasReviews ? realRating.toFixed(1) : "0.0"}
+                        </span>
+                        <span className="FkProducts-reviewCount">
+                          ({realReviews})
+                        </span>
+                      </div>
 
-                      {/* Footer */}
                       <div className="FkProducts-cardFooter">
                         <div className="FkProducts-priceArea">
                           <div className="FkProducts-prices">
@@ -937,12 +957,14 @@ const MainProduct = () => {
                               <span>Base {formatPrice(basePrice)}</span>
                               {taxPricing.gstRate > 0 && (
                                 <span>
-                                  + GST {taxPricing.gstRate}% ({formatPrice(taxPricing.gstAmount)})
+                                  + GST {taxPricing.gstRate}% (
+                                  {formatPrice(taxPricing.gstAmount)})
                                 </span>
                               )}
                               {taxPricing.igstRate > 0 && (
                                 <span>
-                                  + IGST {taxPricing.igstRate}% ({formatPrice(taxPricing.igstAmount)})
+                                  + IGST {taxPricing.igstRate}% (
+                                  {formatPrice(taxPricing.igstAmount)})
                                 </span>
                               )}
                             </div>
@@ -959,20 +981,18 @@ const MainProduct = () => {
                           >
                             <button
                               type="button"
-                              className="FkProducts-qtyBtn FkProducts-qtyMinus"
+                              className="FkProducts-qtyBtn"
                               onClick={(e) => handleUpdateQuantity(id, -1, e)}
                               aria-label="Decrease quantity"
-                              title="Decrease quantity"
                             >
                               <Minus size={13} strokeWidth={2.5} />
                             </button>
                             <span className="FkProducts-qtyCount">{cartQty}</span>
                             <button
                               type="button"
-                              className="FkProducts-qtyBtn FkProducts-qtyPlus"
+                              className="FkProducts-qtyBtn"
                               onClick={(e) => handleUpdateQuantity(id, 1, e)}
                               aria-label="Increase quantity"
-                              title="Increase quantity"
                             >
                               <Plus size={13} strokeWidth={2.5} />
                             </button>
@@ -982,7 +1002,6 @@ const MainProduct = () => {
                             type="button"
                             className="FkProducts-addBtn"
                             onClick={(e) => handleAddToCart(product, e)}
-                            title="Add to cart"
                           >
                             <ShoppingCart size={15} />
                             <span>Add</span>
